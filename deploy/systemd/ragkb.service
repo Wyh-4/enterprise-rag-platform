@@ -1,0 +1,26 @@
+# ============================================================
+# 企业知识库平台 - systemd 单元（Linux 服务器开机自启 + 异常自愈）
+# 安装：
+#   1) 按 docs/deploy/DEPLOYMENT.md 完成首次部署（bash install.sh）
+#   2) 用实际路径替换下方 WorkingDirectory 与 ExecStartPre 的仓库根目录
+#   3) cp deploy/systemd/ragkb.service /etc/systemd/system/
+#      systemctl daemon-reload && systemctl enable --now ragkb
+# 说明：依赖 docker 服务；容器内 restart: unless-stopped 与 systemd 双保险。
+# ============================================================
+[Unit]
+Description=企业知识库平台（docker compose：app + caddy）
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/ragkb
+ExecStartPre=/usr/bin/docker compose -f compose.yaml -f deploy/compose.nginx-coexist.override.yaml config -q
+ExecStart=/usr/bin/docker compose up -d
+ExecStop=/usr/bin/docker compose stop
+ExecReload=/usr/bin/docker compose restart app
+
+[Install]
+WantedBy=multi-user.target

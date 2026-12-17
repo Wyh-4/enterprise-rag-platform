@@ -1,0 +1,20 @@
+# ============================================================
+# Caddy 反向代理（公网域名模式，自动 HTTPS / Let's Encrypt）
+# 由 compose 根据 LOCAL_HTTPS=acme 选择挂载；SITE_DOMAIN/ACME_EMAIL 来自 .env
+# ============================================================
+{
+    # ACME 邮箱（Let's Encrypt 到期提醒；留空也合法）
+    email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN:localhost} {
+    encode gzip zstd
+
+    # 反代 app（含 /api/ws WebSocket 升级与 SSE 流式，Caddy 默认透传）
+    reverse_proxy app:8000
+
+    log {
+        output stdout
+        format console
+    }
+}

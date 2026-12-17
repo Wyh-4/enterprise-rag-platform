@@ -1,52 +1,29 @@
 #!/bin/sh
 # ============================================================
-# 容器启动脚本：等待 MySQL → （可选）构建知识库 → 启动应用
-# 环境变量：
-#   AUTO_BUILD_INDEX=true|false  是否在启动时自动灌入语料（幂等）
-#   WAIT_DB_SECONDS              等待数据库的最长秒数，默认 120
+# 容器入口：以 root 启动 → 修正 bind mount 数据目录属主 →
+#            预生成密钥（避免多 worker 并发首启的 check-then-write 竞态）→
+#            降权到 raguser 运行应用
+# 背景：./data 由 compose 首次以 root 创建，容器内应用用户（uid 10001）无写权限；
+#       本脚本保证任意宿主机（Linux 服务器 / Docker Desktop）下数据卷可写。
 # ============================================================
-set -eu
+set -e
 
-AUTO_BUILD_INDEX="${AUTO_BUILD_INDEX:-true}"
-WAIT_DB_SECONDS="${WAIT_DB_SECONDS:-120}"
+DATA_DIR="${DATA_DIR:-/app/data}"
+mkdir -p "$DATA_DIR"
 
-echo "[entrypoint] DB target: ${DB_HOST:-db}:${DB_PORT:-3306}/${DB_NAME:-my_vector_db}"
-
-if [ "$AUTO_BUILD_INDEX" = "true" ]; then
-    echo "[entrypoint] waiting for MySQL (max ${WAIT_DB_SECONDS}s) ..."
-    python - "$WAIT_DB_SECONDS" <<'PY'
-import os
-import sys
-import time
-
-import mysql.connector
-
-deadline = time.time() + int(sys.argv[1])
-config = {
-    "host": os.getenv("DB_HOST", "db"),
-    "port": int(os.getenv("DB_PORT", "3306")),
-    "user": os.getenv("DB_USER", "root"),
-    "password": os.getenv("DB_PASSWORD", ""),
-    "connection_timeout": 5,
-}
-
-while time.time() < deadline:
-    try:
-        conn = mysql.connector.connect(**config)
-        conn.close()
-        print("[entrypoint] MySQL is ready")
-        raise SystemExit(0)
-    except Exception as exc:  # noqa: BLE001
-        print(f"[entrypoint] not ready yet: {exc}", flush=True)
-        time.sleep(3)
-
-print("[entrypoint] MySQL still unreachable, starting app anyway", file=sys.stderr)
-raise SystemExit(1)
-PY
-
-    echo "[entrypoint] building knowledge base (idempotent) ..."
-    python scripts/build_index.py || echo "[entrypoint] WARNING: build_index failed, continuing"
+# 仅当属主不是应用用户时才整树修正（避免每次启动对大目录全量 chown）
+CURRENT_UID="$(stat -c '%u' "$DATA_DIR" 2>/dev/null || echo 0)"
+if [ "$CURRENT_UID" != "10001" ]; then
+    chown -R 10001:10001 "$DATA_DIR"
 fi
 
-echo "[entrypoint] starting: $*"
-exec "$@"
+# 预生成 JWT 密钥对与主密钥（幂等；串行执行避免多 worker 首启竞态）
+runuser -u raguser -- python -c \
+    "from server.app.core.config import get_settings; \
+     from server.app.core.security import ensure_secrets; \
+     get_settings().data_dir.mkdir(parents=True, exist_ok=True); \
+     get_settings().kbs_dir.mkdir(parents=True, exist_ok=True); \
+     get_settings().tmp_dir.mkdir(parents=True, exist_ok=True); \
+     ensure_secrets(); print('secrets ready')"
+
+exec runuser -u raguser -- "$@"

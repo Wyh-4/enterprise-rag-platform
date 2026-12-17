@@ -18,10 +18,21 @@ __pycache__/
 .idea/
 .vscode/
 
-# 文档、测试与历史遗留文件
-README.md
-tests/
-词向量/
+# 运行数据与本地产物（绝不进镜像）
+data/
+server/tests/
+web/node_modules/
+web/src/
+desktop/
+docs/
+deploy/samples.gen/
+.agent-teams/
+.session/
+.codeartsdoer/
+.merkle-snapshot.json
+jieba.cache
+
+# 文档与杂项
 *.md
 *.log
 *.pkl

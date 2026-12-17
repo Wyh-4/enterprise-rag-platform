@@ -2,22 +2,33 @@
 # RAG 知识库平台 - 与既有 nginx 共存模式的 compose 覆盖文件
 #
 # 用法（与主 compose.yaml 叠加）：
+#   # 先停止 caddy（本模式 TLS 由宿主 nginx 终结，不占 80/443）：
+#   docker compose stop caddy && docker compose rm -f caddy
+#   cp .env.example .env
 #   docker compose -f compose.yaml -f deploy/compose.nginx-coexist.override.yaml up -d --build
+#
+# 切回独立部署模式：
+#   docker compose -f compose.yaml -f deploy/compose.nginx-coexist.override.yaml down
+#   docker compose up -d
 #
 # 作用：
 #  1. app 端口从对外发布改为仅绑定 127.0.0.1:18000（对外流量一律走既有 nginx 反代）；
-#  2. 内存上限 600MB（2GB 小内存服务器共存：NFR-PER-03，5k 块 RSS ≤ 800MB 留余量）；
-#  3. 本模式不启动 Caddy（TLS 由宿主 nginx 终结）。
+#  2. 内存上限 600MB（2GB 小内存服务器共存：建议同时 .env 中 WORKERS=2，OCR 并发加载内存翻倍）；
+#  3. 本模式不启动 caddy（TLS 由宿主 nginx 终结，证书复用宿主既有证书）。
+# 反代配置模板：deploy/nginx/coexist.conf；安装脚本：deploy/scripts/nginx-coexist-setup.sh
 # ============================================================
 
 services:
   app:
     ports:
       - "127.0.0.1:18000:8000"
+    # 2GB 小内存服务器共存：600m 上限（OCR 并发加载时建议配合 .env 中 WORKERS=2）
     deploy:
       resources:
         limits:
           memory: 600m
 
   caddy:
-    profiles: ["standalone"]   # 共存模式下不启动，需主 compose 给 caddy 定义同名 profile
+    # 共存模式下 caddy 归入非默认 profile：up 不会启动它；
+    # 已运行的 caddy 需按上面「用法」先 stop/rm（否则会保持运行并占 80/443）
+    profiles: ["standalone"]

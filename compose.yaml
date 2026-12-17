@@ -1,86 +1,77 @@
 # ============================================================
-# 无人机法规 RAG 问答系统 - Docker Compose 编排
+# 企业知识库平台 - 一键部署编排（app + caddy）
 #
-# 用法：
-#   docker compose up -d --build      # 启动（首次会构建镜像并初始化数据库）
-#   docker compose logs -f app        # 看日志
-#   docker compose down               # 停止（保留数据卷）
-#   docker compose down -v            # 停止并删除数据卷（清空知识库）
-#
-# 变量全部来自同目录的 .env（Compose 会自动读取），因此
-# 只需维护 .env 一份配置；DB_HOST/DB_PORT 在容器内会被覆盖成 db:3306。
+# 用法（详见 docs/deploy/DEPLOYMENT.md）：
+#   内网自签（默认）：      cp .env.example .env && docker compose up -d --build
+#   公网域名自动 HTTPS：    .env 里设 SITE_DOMAIN=kb.example.com、LOCAL_HTTPS=acme、ACME_EMAIL=…
+#                          docker compose up -d --build
+#   与既有 nginx 共存：    docker compose -f compose.yaml -f deploy/compose.nginx-coexist.override.yaml up -d --build
 # ============================================================
-name: rag-drone
+name: ragkb
 
 services:
-  db:
-    image: ${MYSQL_IMAGE:-mysql:8.0}
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-    environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?请先在 .env 中设置 DB_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME:-my_vector_db}
-    volumes:
-      - mysql_data:/var/lib/mysql
-    ports:
-      # 宿主机用 3307，避免和本机已安装的 MySQL(3306) 冲突
-      - "${MYSQL_HOST_PORT:-3307}:3306"
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DB_PASSWORD}"]
-      interval: 5s
-      timeout: 5s
-      retries: 24
-      start_period: 30s
-    restart: unless-stopped
-
   app:
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        # 国内网络可改成镜像站地址，例如 docker.m.daocloud.io/library/python:3.12-slim
-        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim}
+        # 国内网络：docker compose build --build-arg PYTHON_IMAGE=docker.1panel.live/library/python:3.13-slim
+        PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.13-slim}
         PIP_INDEX_URL: ${PIP_INDEX_URL:-}
-    image: rag-drone:latest
-    depends_on:
-      db:
-        condition: service_healthy
+    image: ragkb-app:latest
     environment:
-      # ---- 大模型（来自 .env，缺失时直接报错而不是静默降级）----
-      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请先在 .env 中设置 DEEPSEEK_API_KEY}
-      LLM_API_URL: ${LLM_API_URL:-https://api.deepseek.com/v1/chat/completions}
-      LLM_MODEL: ${LLM_MODEL:-deepseek-chat}
-      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.0}
-      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1024}
-      LLM_TIMEOUT: ${LLM_TIMEOUT:-120}
-      # ---- 数据库：容器网络内固定连 db 服务 ----
-      DB_HOST: db
-      DB_PORT: "3306"
-      DB_USER: root
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME:-my_vector_db}
-      DB_TABLE: ${DB_TABLE:-pdf_chunks}
-      # ---- 检索与分块 ----
-      RETRIEVAL_TOP_K: ${RETRIEVAL_TOP_K:-4}
-      RETRIEVAL_SCORE_THRESHOLD: ${RETRIEVAL_SCORE_THRESHOLD:-0.35}
-      RETRIEVAL_ALPHA: ${RETRIEVAL_ALPHA:-0.6}
-      CHUNK_SIZE: ${CHUNK_SIZE:-400}
-      CHUNK_OVERLAP_RATIO: ${CHUNK_OVERLAP_RATIO:-0.2}
-      DATA_FILE: ${DATA_FILE:-test.txt}
-      # ---- 界面：容器内必须监听 0.0.0.0 ----
-      GRADIO_SERVER_NAME: 0.0.0.0
-      GRADIO_SERVER_PORT: "7860"
-      GRADIO_SHARE: ${GRADIO_SHARE:-false}
-      SHOW_SOURCES: ${SHOW_SOURCES:-true}
-      HISTORY_TURNS: ${HISTORY_TURNS:-3}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      # ---- 启动时自动把语料灌进数据库（幂等，已入库则跳过）----
-      AUTO_BUILD_INDEX: ${AUTO_BUILD_INDEX:-true}
+      APP_HOST: 0.0.0.0            # 只对 compose 网络内开放，不发布宿主机端口（FR-DEP-03）
+      APP_PORT: "8000"
+      DATA_DIR: /app/data
+    env_file:
+      - .env                       # 其余配置全部来自 .env（LLM/嵌入/安全/限流/品牌…）
+    volumes:
+      - ./data:/app/data           # 单一数据卷：SQLite、文档、索引、密钥（FR-DEP-04）
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; raise SystemExit(0 if u.urlopen('http://127.0.0.1:8000/api/health', timeout=5).status == 200 else 1)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          # 资源治理：默认 1200m（4 worker + OCR 按需加载峰值余量，NFR-PER-03 稳态 ≤800MB）；
+          # 2GB 小内存服务器建议 .env 中 WORKERS=2 并下调为 600m（共存模式 override 已内置 600m）
+          memory: ${APP_MEMORY_LIMIT:-1200m}
+          cpus: ${APP_CPU_LIMIT:-2.0}
+    restart: unless-stopped
+
+  caddy:
+    image: ${CADDY_IMAGE:-caddy:2.8-alpine}
+    # 按 LOCAL_HTTPS 选择 Caddyfile（acme ↔ selfsigned），裸 docker compose up -d 也生效
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'cp /etc/caddy-templates/Caddyfile.$${LOCAL_HTTPS:-selfsigned} /etc/caddy/Caddyfile && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile'
     ports:
-      - "${APP_PORT:-7860}:7860"
+      # Caddy 统一 80/443（FR-DEP-02）；共存模式由 override 关闭
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "127.0.0.1:${CADDY_ADMIN_PORT:-2019}:2019"   # admin 仅本机（healthcheck 用）
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@example.com}   # 仅证书到期提醒用；公网模式建议改为真实邮箱
+      LOCAL_HTTPS: ${LOCAL_HTTPS:-selfsigned}
+    volumes:
+      - ./deploy:/etc/caddy-templates:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      app:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  mysql_data:
-    name: rag_drone_mysql_data
+  caddy_data:
+  caddy_config:
