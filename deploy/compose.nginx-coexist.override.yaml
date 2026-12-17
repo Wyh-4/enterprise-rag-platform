@@ -1,0 +1,23 @@
+# ============================================================
+# RAG 知识库平台 - 与既有 nginx 共存模式的 compose 覆盖文件
+#
+# 用法（与主 compose.yaml 叠加）：
+#   docker compose -f compose.yaml -f deploy/compose.nginx-coexist.override.yaml up -d --build
+#
+# 作用：
+#  1. app 端口从对外发布改为仅绑定 127.0.0.1:18000（对外流量一律走既有 nginx 反代）；
+#  2. 内存上限 600MB（2GB 小内存服务器共存：NFR-PER-03，5k 块 RSS ≤ 800MB 留余量）；
+#  3. 本模式不启动 Caddy（TLS 由宿主 nginx 终结）。
+# ============================================================
+
+services:
+  app:
+    ports:
+      - "127.0.0.1:18000:8000"
+    deploy:
+      resources:
+        limits:
+          memory: 600m
+
+  caddy:
+    profiles: ["standalone"]   # 共存模式下不启动，需主 compose 给 caddy 定义同名 profile
