@@ -164,24 +164,74 @@ def test_members_list(client, admin):
 
 
 def test_member_candidates_search(client, admin):
-    """成员候选搜索：按用户名模糊搜索，返回脱敏摘要（id/display_name/role）。"""
+    """成员候选搜索（api.yaml /kb/{kb_id}/members/candidates）：owner/admin 专属，
+    q 用户名子串/纯数字 id 匹配，脱敏分页 UserCandidatePage。"""
     kb = create_kb(client, admin["headers"])
     member = register_user(client)
     resp = client.get(
-        f"/api/kb/{kb['id']}/member-candidates",
+        f"/api/kb/{kb['id']}/members/candidates",
         params={"q": member["user"]["username"][:8]},
         headers=admin["headers"],
     )
     assert resp.status_code == 200
-    items = resp.json()["items"]
-    assert any(item["id"] == member["user"]["id"] for item in items)
-    for item in items:
-        assert set(item.keys()) == {"id", "display_name", "role"}
+    data = resp.json()
+    assert data["total"] >= 1
+    assert data["page"] == 1
+    assert data["page_size"] == 20
+    assert any(item["id"] == member["user"]["id"] for item in data["items"])
+    for item in data["items"]:
+        assert set(item.keys()) == {"id", "username", "role", "is_active", "member_role"}
         assert "password" not in item and "email" not in item
 
-    # 仅 owner/admin：普通成员无权
+    # 纯数字 q 按用户 id 精确匹配
+    by_id = client.get(
+        f"/api/kb/{kb['id']}/members/candidates",
+        params={"q": str(member["user"]["id"])},
+        headers=admin["headers"],
+    )
+    assert by_id.status_code == 200
+    assert any(item["id"] == member["user"]["id"] for item in by_id.json()["items"])
+
+    # 缺省 q 返回全部（分页）；member_role 反映现有成员关系（owner=owner、非成员=null）
+    all_users = client.get(
+        f"/api/kb/{kb['id']}/members/candidates",
+        params={"page": 1, "page_size": 5},
+        headers=admin["headers"],
+    )
+    assert all_users.status_code == 200
+    data = all_users.json()
+    assert data["total"] >= 2
+    assert len(data["items"]) <= 5
+    owner_item = client.get(
+        f"/api/kb/{kb['id']}/members/candidates",
+        params={"q": admin["user"]["username"]},
+        headers=admin["headers"],
+    ).json()["items"][0]
+    assert owner_item["member_role"] == "owner"
+    member_item = client.get(
+        f"/api/kb/{kb['id']}/members/candidates",
+        params={"q": member["user"]["username"]},
+        headers=admin["headers"],
+    ).json()["items"][0]
+    assert member_item["member_role"] is None
+
+    # 添加为 editor 后 member_role 变为 editor
+    client.put(
+        f"/api/kb/{kb['id']}/members",
+        json={"members": [{"user_id": member["user"]["id"], "role": "editor"}]},
+        headers=admin["headers"],
+    )
+    again = client.get(
+        f"/api/kb/{kb['id']}/members/candidates",
+        params={"q": member["user"]["username"][:8]},
+        headers=admin["headers"],
+    )
+    assert again.json()["items"][0]["member_role"] == "editor"
+
+    # 仅 owner/admin：普通成员无权（40302）
     other = register_user(client)
     denied = client.get(
-        f"/api/kb/{kb['id']}/member-candidates", params={"q": "x"}, headers=other["headers"]
+        f"/api/kb/{kb['id']}/members/candidates", params={"q": "x"}, headers=other["headers"]
     )
     assert denied.status_code == 403
+    assert denied.json()["code"] == "40302"

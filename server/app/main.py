@@ -68,14 +68,17 @@ def create_app() -> FastAPI:
     app.add_middleware(_AuditContextMiddleware)
     app.add_middleware(_RateLimitMiddleware)
     app.add_middleware(_SecurityHeadersMiddleware)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origin_list or ["*"],
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type"],
-        expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
-    )
+    # CORS：默认同源不挂载；仅 CORS_ORIGINS 白名单非空时启用（SECURITY.md §2.5，绝不默认 *）
+    cors_origins = settings.cors_origin_list
+    if cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=cors_origins,
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=["Authorization", "Content-Type"],
+            expose_headers=["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset"],
+        )
 
     from .routers import admin, auth, chat, docs, kb, system
 

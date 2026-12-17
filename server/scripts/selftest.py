@@ -148,6 +148,7 @@ def _run(client: httpx.Client, base: str, data_dir: Path) -> None:
                 "/api/auth/logout", "/api/auth/device-login", "/api/auth/me",
                 "/api/auth/change-password", "/api/auth/devices", "/api/auth/devices/{device_id}",
                 "/api/kb", "/api/kb/{kb_id}", "/api/kb/{kb_id}/members",
+                "/api/kb/{kb_id}/members/candidates",
                 "/api/kb/{kb_id}/docs", "/api/kb/{kb_id}/docs/{doc_id}",
                 "/api/kb/{kb_id}/rebuild-index", "/api/kb/{kb_id}/search",
                 "/api/kb/{kb_id}/chat", "/api/conversations",
@@ -185,7 +186,7 @@ def _run(client: httpx.Client, base: str, data_dir: Path) -> None:
     unauth = client.get("/api/kb")
     check("未授权请求 401", unauth.status_code == 401 and unauth.json()["code"] == "40101")
 
-    # 3. 安全响应头
+    # 3. 安全响应头 + CORS 默认同源
     check(
         "安全响应头",
         "x-content-type-options" in unauth.headers
@@ -193,6 +194,8 @@ def _run(client: httpx.Client, base: str, data_dir: Path) -> None:
         and "content-security-policy" in unauth.headers
         and "referrer-policy" in unauth.headers,
     )
+    cors = client.get("/api/health", headers={"Origin": "https://evil.example.com"})
+    check("CORS 默认同源（跨域 Origin 无 allow 头）", "access-control-allow-origin" not in cors.headers)
 
     # 4. 知识库
     kb = client.post(

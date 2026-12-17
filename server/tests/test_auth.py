@@ -219,6 +219,43 @@ def test_health_and_branding_public(client):
     assert "favicon_url" in data  # 可空，缺失时前端回退默认图标
 
 
+def test_cors_whitelist_only_when_configured(client, monkeypatch):
+    """CORS 默认同源：未配置 CORS_ORIGINS 不挂载 CORSMiddleware（无任何 allow-origin 头）；
+    配置白名单后仅白名单 Origin 获得 CORS 头（绝不默认 *）。"""
+    # 默认（同源部署）：即便带 Origin 也不产生 CORS 响应头
+    resp = client.get("/api/health", headers={"Origin": "https://evil.example.com"})
+    assert resp.status_code == 200
+    assert "access-control-allow-origin" not in resp.headers
+
+    from fastapi.testclient import TestClient
+
+    from server.app.core.config import reset_settings_cache
+    from server.app.main import create_app
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://web.example.com")
+    reset_settings_cache()
+    try:
+        app2 = create_app()
+        # 不进入 lifespan：避免共享 JobRunner 单例被第二实例的关闭钩子停掉
+        client2 = TestClient(app2)
+        allowed = client2.get("/api/health", headers={"Origin": "https://web.example.com"})
+        assert allowed.headers.get("access-control-allow-origin") == "https://web.example.com"
+        denied = client2.get("/api/health", headers={"Origin": "https://evil.example.com"})
+        assert "access-control-allow-origin" not in denied.headers
+        # 白名单外 Origin 发起预检也被拒绝（无 allow 头）
+        preflight = client2.options(
+            "/api/health",
+            headers={
+                "Origin": "https://evil.example.com",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert "access-control-allow-origin" not in preflight.headers
+    finally:
+        monkeypatch.delenv("CORS_ORIGINS", raising=False)
+        reset_settings_cache()
+
+
 def test_openapi_docs_accessible(client):
     docs = client.get("/docs")
     assert docs.status_code == 200

@@ -9,7 +9,7 @@ from ..core.audit import audit
 from ..core.deps import get_current_user, kb_role, require_kb_access
 from ..core.errors import api_error
 from ..core.schema import KBCreate, KBUpdate, MembersUpdate, kb_out, page_out
-from ..db.models import KnowledgeBase, User
+from ..db.models import KBMember, KnowledgeBase, User
 from ..db.repos import ChunkRepo, KBRepo
 from ..db.session import get_db
 
@@ -90,36 +90,58 @@ def list_members(kb_role_pair: tuple = Depends(require_kb_access("viewer")),
     return {"items": KBRepo.members(db, kb)}
 
 
-@router.get("/{kb_id}/member-candidates")
-def member_candidates(q: str = Query(default="", max_length=64),
-                      limit: int = Query(default=10, ge=1, le=50),
-                      kb_role_pair: tuple = Depends(require_kb_access("owner")),
-                      db: Session = Depends(get_db)) -> dict:
-    """成员候选搜索：按用户名（姓名/ID）模糊搜索用户，供添加成员用。
+@router.get("/{kb_id}/members/candidates")
+def member_candidates(
+    q: str = Query(default="", max_length=64),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    kb_role_pair: tuple = Depends(require_kb_access("owner")),
+    db: Session = Depends(get_db),
+) -> dict:
+    """成员候选搜索（api.yaml /kb/{kb_id}/members/candidates）：添加成员前按姓名/ID 搜索用户。
 
-    仅 owner/admin（admin 经 require_kb_access 视作 owner）；返回脱敏摘要
-    id/display_name/role，不含口令、邮箱等敏感信息。
+    权限：仅本知识库 owner/admin（其余 40302）。
+    匹配：q 对用户名大小写不敏感子串匹配；纯数字同时按用户 id 精确匹配；缺省返回全部（分页）。
+    返回脱敏摘要 UserCandidatePage：id/username/role/is_active/member_role（非成员 null）。
     """
+    from sqlalchemy import func as sa_func
     from sqlalchemy import or_, select
 
     kb, _role = kb_role_pair
-    query = select(User.id, User.username, User.role).where(User.is_active.is_(True))
-    if q.strip():
-        pattern = f"%{q.strip()}%"
-        query = query.where(or_(User.username.like(pattern), User.id == _safe_int(q)))
-    rows = db.execute(query.order_by(User.id).limit(limit)).all()
+    term = q.strip()
+    query = select(User)
+    if term:
+        pattern = f"%{term}%"
+        if term.isdigit():
+            query = query.where(
+                or_(
+                    sa_func.lower(User.username).like(pattern.lower()),
+                    User.id == int(term),
+                )
+            )
+        else:
+            query = query.where(sa_func.lower(User.username).like(pattern.lower()))
+    total = int(db.scalar(select(sa_func.count()).select_from(query.subquery())) or 0)
+    users = db.scalars(
+        query.order_by(User.id).offset((page - 1) * page_size).limit(page_size)
+    ).all()
+    member_roles = {
+        row.user_id: row.role
+        for row in db.query(KBMember).filter(KBMember.kb_id == kb.id).all()
+    }
     items = [
-        {"id": user_id, "display_name": username, "role": role}
-        for user_id, username, role in rows
+        {
+            "id": user.id,
+            "username": user.username,
+            "role": user.role,
+            "is_active": bool(user.is_active),
+            "member_role": (
+                "owner" if user.id == kb.owner_id else member_roles.get(user.id)
+            ),
+        }
+        for user in users
     ]
-    return {"items": items}
-
-
-def _safe_int(value: str) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return -1
+    return page_out(items, total, page, page_size)
 
 
 @router.put("/{kb_id}/members")
