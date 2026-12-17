@@ -1,0 +1,40 @@
+# ---- 密钥与本地配置（绝不提交）----
+.env
+.env.local
+*.env
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ---- 虚拟环境 ----
+.venv/
+venv/
+env/
+
+# ---- 测试与缓存 ----
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---- IDE ----
+.idea/
+.vscode/
+
+# ---- 运行产物与模型缓存 ----
+*.log
+tfidf_model.pkl
+*.pkl
+# ---- 本地登录会话（含令牌，绝不提交）----
+.session/
+
+# ---- 生成的检索索引（build_index.py 产出，体积较大）----
+index/

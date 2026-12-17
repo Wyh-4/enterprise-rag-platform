@@ -1,0 +1,23 @@
+# ============================================================
+# 运行依赖 —— 安装：pip install -r requirements.txt
+# 已按 Python 3.9 ~ 3.13 通吃的范围约束版本
+# ============================================================
+
+# Web 界面（4.44 ~ 6.x 均使用 ChatInterface(fn, title, description, examples) 接口）
+gradio>=4.44,<7.0
+
+# 中文分词
+jieba==0.42.1
+
+# 稀疏矩阵（自建 BM25 + TF-IDF 索引，替代 rank_bm25 / scikit-learn）
+numpy>=1.24,<3.0
+scipy>=1.10,<2.0
+
+# MySQL 驱动
+mysql-connector-python>=8.0.33,<10.0
+
+# HTTP 调用大模型
+requests>=2.31,<3.0
+
+# 读取 .env
+python-dotenv>=1.0,<2.0
