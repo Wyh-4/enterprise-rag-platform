@@ -1,18 +1,18 @@
-# 仅包含工具配置，不作为可安装包分发（业务入口是 app.py 与 scripts/）
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["tests"]
+testpaths = ["server/tests"]
 addopts = "-q"
 python_files = ["test_*.py"]
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 110
-target-version = "py39"
-exclude = [".venv", "build", "dist", "词向量"]
+target-version = "py313"
+exclude = [".venv", "build", "dist", "web", "desktop", "deploy", "data"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
-ignore = ["E501"]
+ignore = ["E501", "B008"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["rag", "scripts", "app"]
+known-first-party = ["server"]

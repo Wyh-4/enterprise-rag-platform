@@ -1,0 +1,14 @@
+{
+  "chunks": 5500,
+  "rss_bytes": 179310592,
+  "rss_mb": 171.0,
+  "budget_bytes": 838860800,
+  "budget_mb": 800,
+  "pass": true,
+  "index_size_bytes": 2274047,
+  "sparse_terms": 409,
+  "dense_dim": 128,
+  "searches": 20,
+  "sampled_at": "2026-12-17 19:56:01",
+  "notes": "进程内实测：mmap 加载稀疏/稠密索引 + 20 次检索后采样 RSS"
+}

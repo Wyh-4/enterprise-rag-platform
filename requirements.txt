@@ -1,23 +1,48 @@
 # ============================================================
-# 运行依赖 —— 安装：pip install -r requirements.txt
-# 已按 Python 3.9 ~ 3.13 通吃的范围约束版本
+# 企业知识库平台 服务端运行依赖
+# 安装：pip install -r requirements.txt
+# 平台：Python 3.13（见 docs/ARCHITECTURE.md 技术栈锁定）
 # ============================================================
 
-# Web 界面（4.44 ~ 6.x 均使用 ChatInterface(fn, title, description, examples) 接口）
-gradio>=4.44,<7.0
+# ---- Web 框架 ----
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+python-multipart>=0.0.9
 
-# 中文分词
-jieba==0.42.1
-
-# 稀疏矩阵（自建 BM25 + TF-IDF 索引，替代 rank_bm25 / scikit-learn）
-numpy>=1.24,<3.0
-scipy>=1.10,<2.0
-
-# MySQL 驱动
-mysql-connector-python>=8.0.33,<10.0
-
-# HTTP 调用大模型
-requests>=2.31,<3.0
-
-# 读取 .env
+# ---- 配置 ----
+pydantic>=2.7,<3.0
+pydantic-settings>=2.2,<3.0
 python-dotenv>=1.0,<2.0
+
+# ---- 数据库 ----
+SQLAlchemy>=2.0,<3.0
+# MySQL 8 可选（DATABASE_URL 切换）：pip install pymysql
+pymysql>=1.1,<2.0
+
+# ---- 安全 ----
+cryptography>=43.0
+PyJWT>=2.8,<3.0
+
+# ---- 稀疏索引（jieba 分词 + scipy CSR）----
+jieba==0.42.1
+numpy>=1.26,<3.0
+scipy>=1.11,<2.0
+
+# ---- HTTP（LLM/嵌入调用）----
+httpx>=0.27,<1.0
+
+# ---- 文档解析 ----
+pypdf>=4.0,<6.0
+pypdfium2>=4.30
+python-docx>=1.1,<2.0
+openpyxl>=3.1,<4.0
+python-pptx>=0.6.23,<2.0
+
+# ---- 图片 / OCR（按需加载；未安装时上传图片与扫描 PDF 解析失败并给出提示）----
+Pillow>=10.0,<13.0
+# 注：1.3.x 仅支持 Python <3.13，锁定 1.2.x（Python 3.13 可用）
+rapidocr-onnxruntime>=1.2.3,<1.3
+
+# ---- 运维与自检 ----
+psutil>=5.9,<8.0
+websockets>=12.0,<16.0

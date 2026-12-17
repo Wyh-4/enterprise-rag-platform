@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "min_df": 1,
+  "min_df_effective": 1,
+  "max_features": 1000,
+  "k1": 1.5,
+  "b": 0.75,
+  "n_rows": 3,
+  "n_terms": 18,
+  "skipped_empty": 0,
+  "built_at": "2026-12-17 19:48:14",
+  "build_seconds": 0.0,
+  "column_names": [
+    "(未标注)"
+  ],
+  "kb_id": 7,
+  "chunk_count": 3
+}
