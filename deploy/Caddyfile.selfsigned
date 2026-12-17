@@ -1,10 +1,11 @@
 # ============================================================
 # Caddy 反向代理（内网自签模式，无域名）
 # 由 compose 根据 LOCAL_HTTPS=selfsigned 选择挂载
-# 特性：Caddy 内置 CA 自动签发 localhost 证书；
-#       浏览器首次访问显示证书警告属预期，安装说明见 docs/deploy/DEPLOYMENT.md §3
+# 特性：Caddy 内置 CA 自动签发证书（按访问主机名/IP 即时签发）；
+#       :443 匹配任意主机名，支持 https://localhost 与 https://<服务器IP>:<HTTPS_PORT> 访问；
+#       浏览器首次访问显示证书警告属预期，安装说明见 docs/deploy/DEPLOYMENT.md §2
 # ============================================================
-https://localhost {
+:443 {
     tls internal
 
     encode gzip zstd
