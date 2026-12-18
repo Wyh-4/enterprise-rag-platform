@@ -41,13 +41,16 @@ cp .env.example .env            # 无需改动即可跑（可填 LLM_API_KEY）
 bash install.sh                 # 自动 docker compose up -d --build 并等健康检查
 ```
 
-访问 `https://localhost`（本机）或 `https://<服务器内网IP>`。浏览器提示证书不受信任属预期：
+访问 `https://localhost`（本机）。浏览器提示证书不受信任属预期：
 
 - **Chrome/Edge**：地址栏「高级」→「继续前往」；
 - **服务器证书根**（如需批量信任）：Caddy 内置 CA 根证书在 caddy_data 卷内，用
   `docker compose exec caddy cat /data/caddy/pki/authorities/local/root.crt` 导出后导入系统受信任根。
 
-> 自签模式的证书只覆盖 `localhost`；用 IP 访问同样会提示告警，这是自签模式的固有行为，公网正式环境请用 §3。
+> 自签模式按需为任意主机名签发证书（tls internal on_demand）。注意：**IP 字面量无 SNI 不可用**，
+> 请用主机名访问——本机 `localhost`；远程服务器给 IP 起个别名（如 `kb.example.local`），
+> 在 hosts 文件映射，或 curl 用 `--resolve kb.example.local:<HTTPS端口>:<服务器IP>`。
+> 公网正式环境请用 §3。
 
 ## 3. 公网域名部署（自动 HTTPS）
 
@@ -65,7 +68,8 @@ bash install.sh                 # 自动 docker compose up -d --build 并等健�
 4. `bash install.sh` —— Caddy 自动向 Let's Encrypt 申请证书（HTTP-01 校验）并自动续期；
 5. 访问 `https://kb.example.com`，完成。
 
-> 证书默认由 Caddy 自动续期（90 天证书、到期前自动换新），无需人工操作；换新失败会在 Caddy 日志留痕（§11-6）。
+> 证书默认由 Caddy 自动续期（90 天证书、到期前自动换新），无需人工操作；换新失败会在 Caddy 日志留痕（§11-7）。
+> SPA 深链（`/login`、`/kb/1/docs` 等前端路由直链）由 Caddy 统一回退到 `index.html`，可直接收藏/刷新。
 
 ## 4. 与既有 nginx 共存（反代模式）
 
@@ -104,8 +108,8 @@ bash install.sh                 # 自动 docker compose up -d --build 并等健�
 
 模板与说明：
 
-- 反代配置模板：`deploy/nginx/coexist.conf`（含 WS 升级、SSE 关闭缓冲 300s 超时、50MB 上传、安全头）；
-- 内存治理：override 文件内置 `127.0.0.1:18000:8000` 绑定与 600m 内存上限；
+- 反代配置模板：`deploy/nginx/coexist.conf`（含 WS 升级、SSE 关闭缓冲 300s 超时、50MB 上传、安全头、SPA 深链回退到 index.html）；
+- 内存治理：override 文件内置 `127.0.0.1:18000:8000` 绑定与 600m 内存上限（配合 `WORKERS=1`）；
 - 证书续期：挂到既有 acme.sh cron，续期后自动 `nginx -t && reload`。
 
 ## 5. Windows 一键部署
@@ -180,12 +184,12 @@ systemctl daemon-reload && systemctl enable --now ragkb
 
 | 规模 | 推荐机型 | 说明 |
 |---|---|---|
-| 最小（演示） | 1 核 / 2GB / 10GB | 5k 块内；OCR 按需加载、空闲 10 分钟自动卸载；建议 `WORKERS=2`、`APP_MEMORY_LIMIT=600m` |
-| 标准（部门级） | 2 核 / 4GB / 50GB | 数万块；向量 float16 mmap；默认 `WORKERS=4`、`APP_MEMORY_LIMIT=1200m` |
+| 最小（演示） | 1 核 / 2GB / 10GB | 5k 块内；OCR 按需加载、空闲 10 分钟自动卸载；默认 `WORKERS=1`、`APP_MEMORY_LIMIT=600m` |
+| 标准（部门级） | 2 核 / 4GB / 50GB | 数万块；向量 float16 mmap；`WORKERS=2~4`、`APP_MEMORY_LIMIT=1200m`（默认） |
 | 较大 | 4 核 / 8GB+ / 200GB+ | 30k 块量级预计 RSS ≤ 1.5GB |
 
-- **内存预算**（NFR-PER-03）：默认配置 5,000 块知识库进程 RSS ≤ 800MB。手段：稀疏索引与稠密向量 mmap 加载（不整载）、float16 量化、OCR 按需加载与空闲卸载、入库全程流式。验收采样 `/api/metrics` 的 `process_resident_memory_bytes`。
-- **OCR 内存峰值**：OCR 模型按 worker 进程惰性加载（空闲 10 分钟自动卸载）；多 worker 同时处理含图文档时内存近似翻倍。2GB 小内存服务器（含 nginx 共存场景）建议 `WORKERS=2` + `APP_MEMORY_LIMIT=600m`；内存充裕时 `WORKERS=4` + 1200m（默认）。
+- **内存预算**（NFR-PER-03）：默认配置 5,000 块知识库进程 RSS ≤ 800MB。手段：稀疏索引与稠密向量 mmap 加载（不整载）、float16 量化、OCR 按需加载与空闲卸载、入库全程流式。验收采样 `/api/metrics` 的 `process_resident_memory_bytes`。生产实测（t13）：demo 知识库稳态 RSS 387.4MB。
+- **OCR 内存峰值**：OCR 模型按 worker 进程惰性加载（空闲 10 分钟自动卸载）；图像型 PDF 逐页渲染 OCR 时瞬时峰值实测约 **818MB**（t13 生产实测，600m/800m 限额下 cgroup OOM）。因此默认 `WORKERS=1`（单进程串行入库，峰值有界）；多 worker 并发处理含图文档时内存近似翻倍。2GB 小内存服务器（含 nginx 共存场景）用 `WORKERS=1` + `APP_MEMORY_LIMIT=600m`；内存充裕（4GB+）再调 `WORKERS=2~4` + 1200m（默认）。
 - **CPU**：检索在 CPU 上完成；`APP_CPU_LIMIT=2.0` 可调。
 - **磁盘**：文档原文件 + SQLite + 索引 + 向量。5k 块样例约数百 MB；定期用 §8 备份目录做空间治理。
 
@@ -208,7 +212,7 @@ systemctl daemon-reload && systemctl enable --now ragkb
 
 5. **上传文档解析失败** → 检查格式在白名单内（pdf/docx/xlsx/pptx/txt/md/csv/png/jpg/bmp/tif/webp）、单文件 ≤ `MAX_UPLOAD_MB`、内容与扩展名一致（魔数校验）；扫描件类需 OCR 依赖就绪（镜像已内置，`docker compose exec app python -c "import cv2, rapidocr_onnxruntime"` 验证）。管理端 `/admin/jobs` 可看任务失败原因。
 
-6. **容器反复重启 / OOM（`docker inspect` 显示 OOMKilled=true）** → 内存不足：`.env` 中 `WORKERS=2` 并下调 `APP_MEMORY_LIMIT=600m` 后 `docker compose up -d`；OCR 并发加载时内存近似翻倍（见 §10）。
+6. **容器反复重启 / OOM（`docker inspect` 显示 OOMKilled=true）** → 内存不足：`.env` 中 `WORKERS=1` 并下调 `APP_MEMORY_LIMIT=600m` 后 `docker compose up -d`；图像型 PDF OCR 瞬时峰值约 818MB，多 worker 并发入库内存近似翻倍（见 §10）。
 
 7. **Caddy 证书续期失败** → `docker compose logs caddy`；常见原因：80 端口被占用/域名解析变化。恢复：确认 80 可访问后 `docker compose restart caddy` 自动重试。
 

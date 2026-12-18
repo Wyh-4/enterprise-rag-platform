@@ -1,8 +1,0 @@
-{
-  "version": 1,
-  "dim": 16,
-  "count": 100,
-  "model": "test-model",
-  "dtype": "float16",
-  "built_at": "2026-12-17 19:47:41"
-}

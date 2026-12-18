@@ -13,7 +13,7 @@
 #
 # 作用：
 #  1. app 端口从对外发布改为仅绑定 127.0.0.1:18000（对外流量一律走既有 nginx 反代）；
-#  2. 内存上限 600MB（2GB 小内存服务器共存：建议同时 .env 中 WORKERS=2，OCR 并发加载内存翻倍）；
+#  2. 内存上限 600MB（2GB 小内存服务器共存：配合 .env 的 WORKERS=1，OCR 峰值治理）；
 #  3. 本模式不启动 caddy（TLS 由宿主 nginx 终结，证书复用宿主既有证书）。
 # 反代配置模板：deploy/nginx/coexist.conf；安装脚本：deploy/scripts/nginx-coexist-setup.sh
 # ============================================================
@@ -22,7 +22,7 @@ services:
   app:
     ports:
       - "127.0.0.1:18000:8000"
-    # 2GB 小内存服务器共存：600m 上限（OCR 并发加载时建议配合 .env 中 WORKERS=2）
+    # 2GB 小内存服务器共存：600m 上限 + WORKERS=1（OCR 峰值治理，t13 M3 实测 600/800m 下多 worker OOM）
     deploy:
       resources:
         limits:

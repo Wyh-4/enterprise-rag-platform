@@ -1,0 +1,15 @@
+# 依赖与构建产物（Electron 二进制体积大，绝不提交）
+node_modules/
+release/
+
+# 构建时从 web/dist 拷入的渲染产物（源头为 web/，由 t4 所有）
+src/renderer/
+
+# 构建时生成的图标（scripts/gen-icons.mjs 可随时重新生成）
+build/icon.ico
+build/icon.png
+build/tray-*.png
+
+# 本地调试
+*.log
+scripts/.builder-overrides.json

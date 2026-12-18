@@ -36,8 +36,8 @@ services:
     deploy:
       resources:
         limits:
-          # 资源治理：默认 1200m（4 worker + OCR 按需加载峰值余量，NFR-PER-03 稳态 ≤800MB）；
-          # 2GB 小内存服务器建议 .env 中 WORKERS=2 并下调为 600m（共存模式 override 已内置 600m）
+          # 资源治理：默认 1200m（图像型 PDF OCR 瞬时峰值实测约 818MB，留余量）；
+          # 小内存服务器用 .env 的 WORKERS=1 + 600m（t13 M3 治理结论；NFR-PER-03 稳态 ≤800MB）
           memory: ${APP_MEMORY_LIMIT:-1200m}
           cpus: ${APP_CPU_LIMIT:-2.0}
     restart: unless-stopped

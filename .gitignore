@@ -52,3 +52,12 @@ jieba.cache
 # ---- 娴嬭瘯/鑷涓存椂鏁版嵁鐩綍锛堟敹灏炬竻鐞嗗厹搴曪級----
 rag-*/
 server/rag-test-*/
+
+# ---- E2E 敏感与传输产物 ----
+e2e/prod.env
+e2e/prod.env.b64
+e2e/*.tar.gz
+
+# ---- Node 与桌面产物（构建时从源码产出，不入库）----
+node_modules/
+desktop/release/

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>服务器配置 · 企业知识库桌面端</title>
+    <style>
+      :root {
+        --bg: #07090f;
+        --panel: #0f1523;
+        --panel-2: #131b2e;
+        --border: #1e293b;
+        --text: #e2e8f0;
+        --muted: #8b9bb4;
+        --accent: #3b82f6;
+        --accent-2: #2563eb;
+        --ok: #22c55e;
+        --err: #ef4444;
+        --warn: #f59e0b;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background: radial-gradient(1200px 600px at 20% -10%, #12203f 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 640px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 36px 40px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+      }
+      h1 { font-size: 22px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+      .logo {
+        width: 34px; height: 34px; border-radius: 9px;
+        background: linear-gradient(135deg, #1d4ed8, #0f1e45);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 15px; color: #fff; font-weight: 700;
+      }
+      .sub { color: var(--muted); font-size: 13px; margin-top: 8px; }
+      section { margin-top: 24px; }
+      label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+      .row { display: flex; gap: 10px; }
+      input[type="text"] {
+        flex: 1;
+        background: var(--panel-2);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        color: var(--text);
+        padding: 11px 14px;
+        font-size: 14px;
+        outline: none;
+      }
+      input[type="text"]:focus { border-color: var(--accent); }
+      button {
+        background: var(--accent-2);
+        color: #fff;
+        border: 0;
+        border-radius: 9px;
+        padding: 11px 18px;
+        font-size: 14px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:hover { background: var(--accent); }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+      button.ghost {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      button.ghost:hover { border-color: var(--accent); color: #fff; }
+      .status { margin-top: 10px; font-size: 13px; display: none; align-items: flex-start; gap: 8px; }
+      .status.show { display: flex; }
+      .status.ok { color: var(--ok); }
+      .status.err { color: var(--err); }
+      .status.info { color: var(--muted); }
+      .cert-box {
+        margin-top: 12px;
+        background: rgba(245, 158, 11, 0.08);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        border-radius: 10px;
+        padding: 14px 16px;
+        font-size: 12.5px;
+        display: none;
+      }
+      .cert-box.show { display: block; }
+      .cert-box h3 { color: var(--warn); font-size: 13px; margin-bottom: 8px; }
+      .cert-box .fp {
+        font-family: Consolas, monospace;
+        word-break: break-all;
+        background: rgba(0, 0, 0, 0.35);
+        padding: 8px 10px;
+        border-radius: 6px;
+        margin: 8px 0;
+        color: #fde68a;
+      }
+      .cert-box .meta { color: var(--muted); line-height: 1.7; }
+      .cert-box .actions { margin-top: 12px; display: flex; gap: 10px; }
+      .radios { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+      .radio {
+        display: flex; gap: 10px; align-items: flex-start;
+        border: 1px solid var(--border); border-radius: 10px;
+        padding: 12px 14px; cursor: pointer;
+      }
+      .radio.selected { border-color: var(--accent); background: rgba(59, 130, 246, 0.07); }
+      .radio input { margin-top: 3px; }
+      .radio .t { font-size: 13.5px; font-weight: 600; }
+      .radio .d { font-size: 12px; color: var(--muted); margin-top: 3px; }
+      .footer-actions { margin-top: 28px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      .advanced { margin-top: 22px; border-top: 1px solid var(--border); padding-top: 16px; font-size: 13px; }
+      .advanced .line { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--muted); }
+      .advanced .val { color: var(--text); }
+      .switch { position: relative; width: 40px; height: 22px; }
+      .switch input { opacity: 0; width: 0; height: 0; }
+      .slider {
+        position: absolute; inset: 0; background: #334155; border-radius: 22px;
+        cursor: pointer; transition: 0.2s;
+      }
+      .slider::before {
+        content: ""; position: absolute; width: 16px; height: 16px;
+        left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s;
+      }
+      .switch input:checked + .slider { background: var(--accent); }
+      .switch input:checked + .slider::before { transform: translateX(18px); }
+      .trust-list { list-style: none; }
+      .trust-list li {
+        display: flex; justify-content: space-between; align-items: center;
+        background: var(--panel-2); border: 1px solid var(--border);
+        border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 12px;
+      }
+      .trust-list .fp { font-family: Consolas, monospace; color: var(--muted); }
+      .trust-list button { padding: 5px 10px; font-size: 12px; }
+      .note { margin-top: 20px; font-size: 12px; color: var(--muted); line-height: 1.8; border-top: 1px solid var(--border); padding-top: 14px; }
+      .badge-conn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; margin-left: auto; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+      .dot.green { background: var(--ok); } .dot.gray { background: #64748b; } .dot.red { background: var(--err); }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>
+        <span class="logo">知</span>
+        企业知识库桌面端
+        <span class="badge-conn" id="connBadge"><span class="dot gray" id="connDot"></span><span id="connText">未配置</span></span>
+      </h1>
+      <p class="sub">
+        首次使用请配置服务器地址；配置后即可登录并访问知识库（内置界面模式离线也能打开登录页）。<br />
+        客户端版本 <span id="appVersion">-</span>
+      </p>
+
+      <section>
+        <label for="serverUrl">服务器地址（https://域名 或 https://IP:端口）</label>
+        <div class="row">
+          <input type="text" id="serverUrl" placeholder="https://kb.example.com" spellcheck="false" />
+          <button id="testBtn">连接测试</button>
+        </div>
+        <div class="status" id="status">
+          <span>●</span>
+          <span id="statusText"></span>
+        </div>
+        <div class="cert-box" id="certBox">
+          <h3>证书校验失败（默认已拒绝连接）</h3>
+          <div class="meta">
+            服务器使用了不受信的证书（自签名或非公共 CA 签发）。请在核对指纹后确认服务器可信，
+            再选择「信任此服务器」——信任仅对该指纹生效，服务器更换证书后需要重新确认，不提供全局关闭校验。
+          </div>
+          <div class="fp" id="certFp"></div>
+          <div class="meta" id="certMeta"></div>
+          <div class="actions">
+            <button id="trustBtn">信任此服务器并重试</button>
+            <button class="ghost" id="cancelTrustBtn">取消</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <label>界面加载方式</label>
+        <div class="radios">
+          <label class="radio" id="radioLocal">
+            <input type="radio" name="mode" value="local" checked />
+            <span>
+              <span class="t">内置界面（推荐）</span>
+              <span class="d">使用随客户端内置的 Web 界面；设备令牌经 Windows DPAPI 加密保存，登录自动走设备登录，支持设备撤销与安全加固。</span>
+            </span>
+          </label>
+          <label class="radio" id="radioRemote">
+            <input type="radio" name="mode" value="remote" />
+            <span>
+              <span class="t">远程服务器界面</span>
+              <span class="d">直接加载服务器上托管的网页。浏览器模式：无设备令牌，本设备不会出现在服务端「设备管理」列表，登录令牌由网页自身管理。</span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <div class="footer-actions">
+        <button class="ghost" id="clearSessionBtn" style="display:none">清除本机登录</button>
+        <button id="saveBtn" disabled style="flex:1">保存并进入</button>
+      </div>
+
+      <div class="advanced">
+        <div class="line">
+          <span>设备名称（服务端设备列表可见）</span>
+          <span class="val" id="deviceName">-</span>
+        </div>
+        <div class="line">
+          <span>开机自启</span>
+          <label class="switch"><input type="checkbox" id="autostart" /><span class="slider"></span></label>
+        </div>
+        <div class="line">
+          <span>已信任的服务器证书</span>
+          <span class="val" id="trustCount">0</span>
+        </div>
+        <ul class="trust-list" id="trustList"></ul>
+        <div class="line" id="dpapiLine">
+          <span>令牌加密存储（DPAPI）</span>
+          <span class="val" id="dpapiState">-</span>
+        </div>
+      </div>
+
+      <div class="note">
+        安全说明：HTTPS 证书默认严格校验；服务器地址、设备身份与令牌均经 Windows DPAPI 加密后落盘，不存明文；
+        登录令牌仅存在于客户端主进程，页面脚本无法读取。远程服务器必须使用 HTTPS（本机调试可用 http://127.0.0.1）。
+      </div>
+    </div>
+
+    <script src="/__desktop__/setup.js"></script>
+  </body>
+</html>

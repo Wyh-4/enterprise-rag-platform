@@ -1,0 +1,10 @@
+{
+  "appId": "com.ragkb.desktop",
+  "productName": "RAG-KB-Desktop",
+  "version": "1.0.0",
+  "win": {
+    "target": ["nsis", "portable"],
+    "icon": "build/icon.ico"
+  },
+  "notes": "图标/产品名/版本/打包目标唯一来源（ARCHITECTURE.md §8）：scripts/build-exe.mjs 读取本文件并合并到 electron-builder 配置。"
+}

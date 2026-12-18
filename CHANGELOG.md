@@ -1,0 +1,34 @@
+# 变更日志（CHANGELOG）
+
+本项目按任务批次迭代；版本 1.0.0 为首个可交付版本（2026-12-18）。
+
+## [1.0.0] - 2026-12-18
+
+首个企业级可交付版本：私有化多模态 RAG 知识库平台四端形态齐备，端到端验收 34/34 通过（生产服务器实测，证据 `e2e/REPORT.md`）。
+
+### 新增
+
+- **服务端（server/）**：FastAPI 多格式入库（PDF 文本层/扫描件 OCR 回退、DOCX 标题路径、XLSX/PPTX/TXT/MD/CSV、图片 OCR 按需加载+空闲 10 分钟卸载）；稀疏 BM25/TF-IDF（mmap+按查询取列）+ 稠密 float16 mmap 加权 RRF 混合检索；SSE 流式问答与来源引用；WS 实时通道（心跳/重连/进度/presence）；JWT RS256 + scrypt + 设备令牌 + 限流 + 审计 + 安全头；/metrics Prometheus 清单；162 测试全绿（commit 5345d4c、38653c4）。
+- **Web 端（web/）**：Vue3+TS 企业级界面（问答控制台/文档管理/管理面板），SSE+WS 协议完整实现，品牌化可配置；typecheck/build 零错误（38 文件 dist）。
+- **桌面端（desktop/）**：Electron Windows EXE（NSIS 81.8MB + portable 81.6MB）；设备令牌 DPAPI 加密、占位符隔离、证书全链指纹 pin；代理层自测 64/64。
+- **部署（deploy/ + compose.yaml + Dockerfile）**：Docker+Caddy 一键部署（公网 ACME 自动 HTTPS / 内网自签按需签发）；国内镜像参数；install/run 幂等脚本；systemd 单元；备份/恢复脚本；nginx 共存反代模式；demo 一键导入与 5 格式样例；部署手册 13 章（commit 50e482d）。
+- **集成（t14）**：README 手册化、CHANGELOG、docs/DELIVERABLES.md 交付清单、docs/DEMO.md 演示脚本。
+
+### 修复（t14 集成收尾，来自 t13 生产验收发现）
+
+- **M4 SPA 深链回退**：Caddy 两模板与 nginx 共存模板增加非 /api、非静态资源的 catch-all 回退到 index.html（/login、/kb/1/docs 直链不再 404）。
+- **M3 OCR 峰值治理**：默认 `WORKERS=1`（多 worker 并发入库内存翻倍、600/800m 限额实测 OOM）；entrypoint 串行预执行建库迁移，消除多 worker 首启建表竞态；文档化图像型 PDF OCR 瞬时峰值约 818MB、限额建议 1200m（小内存 600m+WORKERS=1）。
+- **L1 自签模板注释**：Caddyfile.selfsigned 改为任意主机名 + 按需签发（tls internal on_demand），文档明确 IP 字面量无 SNI 不可用、以主机名（如 kb.example.local）经 hosts/--resolve 访问。
+- **M2 桌面令牌回退威胁模型**：docs/SECURITY.md 新增 §11 桌面端 dk- 占位符回退的威胁模型说明（残余风险、防护前提、后续移除计划）。
+
+### 安全
+
+- 零明文密钥入库；data/secrets/ 不进镜像不进 git；接口与日志不回显明文。
+- 学校语料与专属代码全量清除（REQ-CLEAN-01）：`git grep` 全仓零命中（docs 清理指引与 .agent-teams 任务说明除外）；76MB 语料文件已删除。
+
+## [0.x] - 2026-12-17 及更早
+
+- f09b57d 仓库初始化（清除学校专属语料与旧构建脚本）；
+- 3f7af61 nginx 共存模板（t6 前置准备）；
+- 50e482d 一键部署全套（t6）；
+- d963f3e 自签模板 :443（随后在 1.0.0 被 on_demand 版本取代）。

@@ -26,4 +26,9 @@ runuser -u raguser -- python -c \
      get_settings().tmp_dir.mkdir(parents=True, exist_ok=True); \
      ensure_secrets(); print('secrets ready')"
 
+# 预执行建库迁移（幂等；串行执行避免多 worker 首启建表竞态，t13 M3 实测复现）
+runuser -u raguser -- python -c \
+    "from server.app.db.session import init_engine, run_migrations; \
+     init_engine(); run_migrations(); print('migrations ready')"
+
 exec runuser -u raguser -- "$@"

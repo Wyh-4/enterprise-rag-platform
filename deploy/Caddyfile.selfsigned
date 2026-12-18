@@ -1,17 +1,40 @@
 # ============================================================
 # Caddy 反向代理（内网自签模式，无域名）
 # 由 compose 根据 LOCAL_HTTPS=selfsigned 选择挂载
-# 特性：Caddy 内置 CA 自动签发证书（按访问主机名/IP 即时签发）；
-#       :443 匹配任意主机名，支持 https://localhost 与 https://<服务器IP>:<HTTPS_PORT> 访问；
+# 特性：匹配任意主机名；Caddy 内置 CA 按需即时签发证书（on_demand）；
+#       注意：IP 字面量无 SNI 不可用，请用主机名访问（如 kb.example.local，
+#       经 hosts 或 curl --resolve kb.example.local:<端口>:<IP> 映射）；
 #       浏览器首次访问显示证书警告属预期，安装说明见 docs/deploy/DEPLOYMENT.md §2
 # ============================================================
-:443 {
-    tls internal
+https:// {
+    tls internal {
+        on_demand
+    }
 
     encode gzip zstd
 
-    # 反代 app（含 /api/ws WebSocket 升级与 SSE 流式，Caddy 默认透传）
-    reverse_proxy app:8000
+    # 路径匹配器：API/静态资源直通，其余为 SPA 前端路由
+    @api path /api/*
+    @assets path /assets/*
+    @favicon path /favicon.svg
+
+    handle @api {
+        reverse_proxy app:8000
+    }
+
+    handle @assets {
+        reverse_proxy app:8000
+    }
+
+    handle @favicon {
+        reverse_proxy app:8000
+    }
+
+    # SPA 深链回退：/login、/kb/1/docs 等前端路由统一落到 index.html（M4 修复）
+    handle {
+        rewrite * /index.html
+        reverse_proxy app:8000
+    }
 
     log {
         output stdout
