@@ -61,3 +61,6 @@ e2e/*.tar.gz
 # ---- Node 与桌面产物（构建时从源码产出，不入库）----
 node_modules/
 desktop/release/
+
+# AgentTeams runtime state (internal, not for repo)
+.agent-teams/
