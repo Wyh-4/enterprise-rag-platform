@@ -1,142 +1,186 @@
-# 云帆知识中台 · 企业知识库平台
+<div align="center">
 
-私有化多模态 RAG 知识库平台：把公司自己的 PDF / Word / Excel / PPT / 图片等文档变成**可检索、可问答、可审计**的内部知识库。每家公司独立部署一个实例，数据完全自持、账号体系独立、密钥独立。
+# 云帆知识中台 · Yunfan Knowledge Platform
 
-> 品牌说明：产品代号「云帆知识中台」，默认品牌名「企业知识库」，均可经环境变量 `BRAND_NAME` 等按公司定制（登录页/侧栏全局生效，见 §6）。
+**私有化 · 多模态 · RAG 知识库平台** — 把公司的 PDF / Word / Excel / PPT / 图片，变成**可检索、可问答、可审计**的内部知识库。
 
-## 1. 产品定位
+**Self-hosted, multimodal RAG knowledge base.** Turn your company's PDF / Word / Excel / PPT / images into a searchable, answerable, auditable internal knowledge base — one instance per company, data fully self-owned.
 
-| 能力 | 说明 |
-|---|---|
-| 多格式入库 | PDF（文本层/扫描件 OCR 回退）、Word、Excel、PPT、TXT/MD/CSV、PNG/JPG/BMP/TIF/WEBP，共 14 种扩展名；魔数校验 + 压缩炸弹防护 |
-| 混合检索 | 稀疏 BM25/TF-IDF + 稠密向量（float16 mmap）加权 RRF 融合；无命中断言、来源引用（文档名/标题路径/页码/摘录） |
-| 流式问答 | SSE 打字机输出（meta/delta/sources/done/error），提示词六铁律（仅凭引用作答、无据即明说） |
-| 实时进度 | WebSocket 心跳/重连/进度推送（job.progress/doc.status/kb.index/presence），断线 REST 补齐 |
-| 多知识库 | 每库 owner/editor/viewer 三级成员权限 × 全局 admin/member 角色矩阵 |
-| 安全 | RS256 JWT（首启生成密钥对）、scrypt 口令、设备令牌（90 天/可撤销）、限流滑动窗口、审计日志（CSV 导出）、LLM 密钥 Fernet 静态加密打码、安全响应头 |
-| 四端形态 | FastAPI 服务端、Vue3 Web 端、Electron Windows EXE（桌面端）、Docker+Caddy 一键部署 |
+<a href="#-核心亮点"><img src="https://img.shields.io/badge/Status-可交付%20v1.0.0-success" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" /></a>
+<img src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white" />
+<img src="https://img.shields.io/badge/FastAPI-✓-009688?logo=fastapi&logoColor=white" />
+<img src="https://img.shields.io/badge/Vue-3-42b883?logo=vue.js&logoColor=white" />
+<img src="https://img.shields.io/badge/Electron-✓-47848F?logo=electron&logoColor=white" />
+<img src="https://img.shields.io/badge/Node-24-339933?logo=node.js&logoColor=white" />
+<img src="https://img.shields.io/badge/Docker-✓-2496ED?logo=docker&logoColor=white" />
+<br/>
+<img src="https://img.shields.io/badge/tests-162%20passed-brightgreen" />
+<img src="https://img.shields.io/badge/E2E-34%2F34-brightgreen" />
+<img src="https://img.shields.io/badge/内存-387MB%2F2GB-important" />
+<img src="https://img.shields.io/badge/PRs-welcome-brightgreen" />
 
-## 2. 架构
+</div>
+
+---
+
+## 🌐 English Overview
+
+**Yunfan** is a **private, multimodal Retrieval-Augmented Generation (RAG) knowledge-base platform** for enterprises. Deploy **one instance per company** and let every team search and ask questions over their own documents — with full data ownership, per-instance accounts, and encrypted channels.
+
+- **Ingest everything**: PDF (text + OCR for scanned pages), Word, Excel, PPT, TXT/Markdown/CSV, and images (OCR) — 14 file extensions, magic-byte validation, zip-bomb protection.
+- **Retrieve smart**: hybrid sparse BM25/TF-IDF + dense vectors (float16, mmap) with weighted RRF fusion, no-hit assertion (anti-hallucination), and cited sources.
+- **Answer with citations**: streaming SSE output, footnote-style citations, optional reranker.
+- **Ship three clients**: FastAPI server · Vue 3 web UI · Electron Windows EXE.
+- **Secure by default**: RS256 JWT, scrypt passwords, device tokens, rate limiting, audit log, encrypted LLM keys, full HTTPS.
+- **Memory-friendly**: ~387 MB steady RSS on a 2 GB VPS (5,500 chunks ≈ 171 MB).
+- **Deploy in one command**: Docker Compose + Caddy (auto HTTPS for domains, self-signed for intranet).
+
+---
+
+## ✨ 核心亮点
+
+| | | |
+|---|---|---|
+| 📄 **多格式入库** | PDF（扫描件 OCR 回退）、Word、Excel、PPT、TXT/MD/CSV、PNG/JPG/BMP/TIF/WEBP | 魔数校验 + 压缩炸弹/像素炸弹防护 |
+| 🔍 **混合检索** | 稀疏 BM25/TF-IDF（mmap、按查询取列打分）+ 稠密向量（float16）加权 **RRF 融合** | 无命中断言、来源引用（文档/标题路径/页码/摘录） |
+| 💬 **流式问答** | SSE 打字机输出，提示词「仅凭引用作答」六铁律 | 反幻觉：无据即明说，不编造 |
+| ⚡ **实时进度** | WebSocket 心跳/重连/进度推送，断线 REST 补齐 | 上传→解析→OCR→建索引全程可见 |
+| 🗂️ **多知识库** | 每库 owner/editor/viewer 三级成员权限 × 全局 admin 角色 | 首注册即管理员 |
+| 🔐 **安全** | RS256 JWT、scrypt、设备令牌(90 天/可撤销)、限流、审计、密钥 Fernet 加密打码、HTTPS | 全程信道加密 |
+| 🖥️ **三端交付** | FastAPI 服务端 · Vue3 Web 端 · Electron Windows EXE | 每公司独立部署 |
+| 📦 **一键部署** | Docker Compose + Caddy（公网自动 HTTPS / 内网自签），nginx 共存模式，备份恢复 | 2GB 服务器即可跑 |
+| 🎨 **品牌化** | 名称 / Logo / 主色 / favicon 经 `/branding` 下发，全局生效 | 每家公司可换标 |
+
+---
+
+## 🖼️ 界面截图
+
+<p align="center">
+  <img src="docs/images/screenshot-login.png" width="45%" alt="登录页" />
+  <img src="docs/images/screenshot-kb.png" width="45%" alt="知识库列表" />
+  <img src="docs/images/screenshot-docs.png" width="45%" alt="文档管理与实时进度" />
+  <img src="docs/images/screenshot-stats.png" width="45%" alt="监控面板" />
+</p>
+
+> 企业级克制视觉：中性灰阶 + 单一品牌主色，信息密度优先，无「AI 助手风」拟人化（设计系统见 `docs/UI-STYLE.md`）。
+
+---
+
+## 🏗️ 架构
 
 ```
-公网/内网
-   │ HTTPS 80/443
-┌──▼──────────┐   compose 网络    ┌──────────────────────────────┐
-│   Caddy     │ ────────────────► │  app 容器（uvicorn, :8000）   │
-│ 自动HTTPS   │   反代 /api 与 /   │  FastAPI + web/dist 同源托管   │
-│ (ACME/自签) │                   │  SQLite(app.db)/文档/索引/向量  │
-└────────────┘                    │  JWT密钥/主密钥(data/secrets/) │
-                                  └──────────────┬───────────────┘
-                                                 │ ./data 单卷（备份=拷目录）
-                                                 ▼
-                                     OpenAI 兼容 LLM / 嵌入服务（唯一外部依赖）
-
-桌面端 EXE ──► 本地代理(127.0.0.1 随机端口) ──► https://<实例域名>
-                 设备令牌 safeStorage(DPAPI) 加密 · 证书全链指纹 pin
+                     公网 / 内网
+                         │ HTTPS (80/443)
+                 ┌───────▼────────┐   compose 网络   ┌─────────────────────────────┐
+ 桌面端 EXE ───► │     Caddy      │ ───────────────► │   app 容器（uvicorn :8000）  │
+  本地代理        │  自动 HTTPS     │  反代 /api 与 /  │   FastAPI + web/dist 同源托管 │
+ (DPAPI+指纹pin)  │ (ACME / 自签)  │                  │   SQLite / 文档 / 索引 / 向量 │
+                 └────────────────┘                  │   JWT 密钥 / 主密钥(secrets)  │
+                                                     └──────────────┬──────────────┘
+                                                                    │ ./data 单卷（备份=拷目录）
+                                                                    ▼
+                                            OpenAI 兼容 LLM / 嵌入服务（唯一外部依赖）
 ```
 
-- 服务端不直接暴露公网：FastAPI 仅监听容器内 8000，对外只有 Caddy 的 80/443（或共存模式的 127.0.0.1:18000）；
-- 数据单卷 `./data/`：SQLite、文档原文件、索引、向量、密钥，停机拷走目录即迁移；
-- 契约文档：`docs/api.yaml`（唯一接口契约）、`docs/ARCHITECTURE.md`、`docs/SECURITY.md`、`docs/DATA-MODEL.md`。
+- **不直接暴露公网**：FastAPI 仅监听容器内 8000，对外只有 Caddy 的 80/443（或共存模式 127.0.0.1:18000）。
+- **数据单卷** `./data/`：SQLite + 文档原文件 + 索引 + 向量 + 密钥，停机拷目录即迁移。
+- **契约先行**：`docs/api.yaml`（唯一接口契约）、`docs/ARCHITECTURE.md`、`docs/SECURITY.md`。
 
-## 3. 四端使用
+---
 
-### 3.1 服务端（开发者）
+## 🚀 快速开始
+
+### 一键部署（推荐）
 
 ```bash
-python -m venv .venv && .venv/Scripts/activate     # Linux: source .venv/bin/activate
+cp .env.example .env        # 填入 LLM_API_URL / LLM_API_KEY（OpenAI 兼容）
+bash install.sh             # 构建 + 启动 + 等健康检查（幂等）
+# 内网自签：https://localhost
+# 公网域名：.env 设 SITE_DOMAIN=kb.example.com LOCAL_HTTPS=acme ACME_EMAIL=you@mail.com 后 bash run.sh --build
+```
+
+访问实例地址 → 首个注册账号自动成为**管理员** → 建知识库 → 上传文档 → 开始问答。
+
+### 服务端开发
+
+```bash
+python -m venv .venv && .venv/Scripts/activate   # Linux: source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-uvicorn server.app.main:app --reload               # http://127.0.0.1:8000/api/health
-pytest server/tests -q                             # 162 用例
+uvicorn server.app.main:app --reload             # http://127.0.0.1:8000/api/health
+pytest server/tests -q                           # 162 用例
 ```
 
-### 3.2 Web 端（浏览器）
-
-访问实例地址（部署后即得），首个注册账号自动成为管理员。主要页面：登录/注册、知识库列表、问答控制台（会话列表+命令条、SSE 流式、引用脚注点击定位）、文档管理（拖拽上传+WS 进度+重建索引）、管理面板（用户/统计监控/审计/系统设置）。
-
-本地开发：`cd web && npm install && npm run dev`（5173，代理 /api 与 /api/ws 到 8000）；构建产物 `web/dist/`（镜像构建时同源托管）。
-
-### 3.3 桌面端（Windows EXE）
-
-- `desktop/release/rag-kb-desktop-setup-1.0.0.exe`（NSIS 安装包，81.8MB）
-- `desktop/release/rag-kb-desktop-1.0.0-portable.exe`（便携版，81.6MB）
-
-特性：首启配置服务器地址；登录自动走设备登录（服务端「设备管理」可见可撤销）；真实令牌仅存主进程（safeStorage/DPAPI 加密），渲染端只见一次性占位符；自签服务器展示 SHA-256 指纹、「信任此服务器」仅按指纹 pin（无全局关闭开关）；托盘三态图标+连接状态；断网/重启自动恢复会话。详见 `desktop/README.md`。
-
-### 3.4 部署（Docker + Caddy）
+### Web 端开发
 
 ```bash
-cp .env.example .env
-bash install.sh                 # 一键构建+启动+等健康检查（幂等）
+cd web && npm install && npm run dev             # 5173，代理 /api 与 /api/ws 到 8000
 ```
 
-- 内网自签（默认）：`https://localhost`（远程服务器用主机名映射，见 `docs/deploy/DEPLOYMENT.md` §2）；
-- 公网域名自动 HTTPS：`.env` 设 `SITE_DOMAIN=kb.example.com`、`LOCAL_HTTPS=acme`、`ACME_EMAIL=…` 后 `bash run.sh --build`；
-- 与既有 nginx 共存：`deploy/compose.nginx-coexist.override.yaml` + `deploy/nginx/coexist.conf`（子域名反代 127.0.0.1:18000，不占 80/443）；
-- Windows：Docker Desktop + `install.bat`；
-- 离线内网：`docker save/load` 导出导入镜像；
-- 备份/恢复：`bash deploy/scripts/backup.sh` / `restore.sh`（含 secrets，密级提示）；
-- demo 一键导入：`bash deploy/scripts/demo.sh`（5 格式样例 + 检索冒烟；`demo.sh 5000` 生成 ≥5000 块载体）。
+### 桌面端（Windows EXE）
 
-完整手册：**`docs/deploy/DEPLOYMENT.md`**（13 章：四种场景、共存、备份、资源预算、排障、升级）。
+下载 `desktop/release/` 下的 **NSIS 安装包** 或 **便携版**；首启配置服务器地址，登录自动走设备登录，令牌经 DPAPI 加密、证书指纹 pin。
 
-## 4. 一键部署验收（t13 生产实测）
+---
 
-2026-12-18 在真实生产服务器（CentOS 7 + Docker 26.1.4，2GB）完成端到端验收 **34/34 通过**：
+## 📊 实测数据
 
-- 双容器健康；`/api/health=200`；与既有 nginx/EMQX/slug 服务零干扰；
-- 真实 HTTPS 自签链路走通全流程：注册（首用户 admin）→ 建库 → PDF/DOCX/PNG 上传 → WS 进度 4 事件 → 3/3 就绪（OCR 记录 [True,False,True]）→ 检索命中+无命中断言 → SSE 事件序列合规；
-- 安全基线实测：401/40301/403/429（第 4 次）/安全头/审计 15 条/密钥打码；
-- 内存：稳态 RSS **387.4MB < 800MB 预算**；
-- 证据：`e2e/REPORT.md` + `e2e/evidence/t13-01~04.png`。
+| 指标 | 数值 |
+|---|---|
+| 后端测试 | **162/162**（含 OCR / WS 并发 / SSE / 安全攻击 / 公式一致性） |
+| 自检 | selftest **31/31**、桌面端 proxy **64/64** |
+| 端到端（生产服务器实测） | **34/34** |
+| 内存 | 5,500 块 **171 MB**；生产稳态 **387 MB**（2 GB 服务器，预算 800 MB） |
+| 部署 | CentOS 7 + Docker 26，双容器 healthy，与既有 nginx/EMQX 零干扰 |
 
-## 5. 安全说明
+> 完整证据：`e2e/REPORT.md`。
 
-- **密钥纪律**：JWT RS256 密钥对与 Fernet 主密钥首启自动生成于 `data/secrets/`（不进镜像、不进 git）；LLM 密钥静态加密存储、接口与日志永不回显明文（管理端打码展示）；令牌只存哈希。
-- **鉴权**：access 30 分钟 + refresh 7 天 + 设备令牌 90 天（可撤销）；登录/注册/聊天/上传分级限流；全端点鉴权（health 除外）；越权 403。
-- **上传安全**：扩展名白名单 + 魔数一致性 + 压缩炸弹上限 + 路径穿越防护（磁盘路径唯一入口校验）。
-- **信道**：全程 HTTPS（公网 Let's Encrypt 自动续期 / 内网 Caddy 内置 CA 自签）；桌面端默认严格证书校验+指纹 pin；Web 端 XSS 面收敛（markdown 不渲染原始 HTML、CSP 兼容无内联脚本）。
-- **审计**：登录/上传/删除/改设置等全量落库，可筛选导出 CSV，保留 90 天。
-- 完整威胁模型与攻击面清单：`docs/SECURITY.md`。
+---
 
-## 6. 品牌化
+## 🔐 安全
 
-`.env` 中 `BRAND_NAME`（默认「企业知识库」）、`BRAND_LOGO_URL`、`THEME_COLOR`、`FAVICON_URL` 经 `/api/system/branding` 下发，登录页/侧栏/标题全局生效。示例：`BRAND_NAME=云帆知识中台`、`THEME_COLOR=#0E7C66`（t16 浏览器实测品牌全量替换成功）。
+- **密钥纪律**：JWT 密钥对与 Fernet 主密钥首启自动生成于 `data/secrets/`（不进镜像/不进 git）；LLM 密钥静态加密、接口与日志永不回显明文；令牌只存哈希。
+- **鉴权**：access 30min + refresh 7d + 设备令牌 90d（可撤销）；登录/注册/聊天/上传分级限流；全端点鉴权。
+- **上传安全**：扩展名白名单 + 魔数一致 + 压缩炸弹上限 + 路径穿越双层防护。
+- **信道**：全程 HTTPS（公网 Let's Encrypt 自动续期 / 内网 Caddy 自签）；桌面端严格证书校验 + 指纹 pin；Web 端 XSS 面收敛。
+- **审计**：登录/上传/删除/改设置全量落库，可导出 CSV，保留 90 天。
 
-## 7. FAQ
+完整威胁模型：`docs/SECURITY.md`。
 
-**Q1：没有公网域名能部署吗？**
-能。内网自签模式开箱即用（`https://localhost` 或主机名映射），浏览器证书告警属预期；桌面端可显式信任指纹。
+---
 
-**Q2：2GB 内存的服务器能跑吗？**
-能。默认 `WORKERS=1` + `APP_MEMORY_LIMIT=1200m`（图像型 PDF OCR 瞬时峰值实测 818MB）；2GB 服务器建议 `APP_MEMORY_LIMIT=600m`，稳态约 390MB。资源预算见 `docs/deploy/DEPLOYMENT.md` §10。
+## 🗺️ Roadmap
 
-**Q3：如何让客服直接访问前端路由（/login、/kb/1/docs）？**
-已支持 SPA 深链回退：Caddy 与 nginx 共存模板均将非 /api、非静态资源路径回退到 `index.html`，刷新/收藏直链正常。
+- [x] 多格式入库 + OCR + 混合检索 + 流式问答
+- [x] 多知识库 + 角色权限 + 审计 + 限流
+- [x] Web 端 + Windows EXE + Docker 一键部署
+- [ ] 稠密向量本地化（内置 embedding 模型，离线可用）
+- [ ] Cross-Encoder 重排序（精排提升命中率）
+- [ ] 评测集（Recall@K / 忠实度）与多语言
+- [ ] macOS / Linux 桌面端
 
-**Q4：数据怎么备份/迁移？**
-停机后拷走 `data/` 与 `.env` 即完整迁移；`deploy/scripts/backup.sh` 一键打包（含 secrets——请按最高密级保管），`restore.sh` 一键恢复。
+---
 
-**Q5：文档上传失败怎么排查？**
-格式须在白名单内（pdf/docx/xlsx/pptx/txt/md/csv/png/jpg/bmp/tif/webp）、单文件 ≤ `MAX_UPLOAD_MB`、内容与扩展名一致（魔数校验）；扫描件 OCR 依赖镜像已内置。管理端「任务」页可看失败原因；更多见部署手册 §11。
+## 📖 文档
 
-**Q6：忘记管理员口令怎么办？**
-口令只存 scrypt 哈希不可查。恢复：停机 → 备份 `data/` → 删除 `data/app.db` → 重启 → 首个注册账号即新管理员（账号与知识库元数据将重置，文档原文件仍在 `data/kbs/`）。
+| 文档 | 说明 |
+|---|---|
+| `docs/ARCHITECTURE.md` | 四层架构、模块 seam、迁移改造 |
+| `docs/api.yaml` | OpenAPI 接口契约（33 路径） |
+| `docs/SECURITY.md` | 威胁模型与攻击面 |
+| `docs/deploy/DEPLOYMENT.md` | 部署手册（13 章：四种场景/共存/备份/排障） |
+| `docs/DEMO.md` | 十分钟演示脚本 |
+| `docs/DELIVERABLES.md` | 交付清单与验收证据 |
 
-**Q7：EXE 桌面端如何连接自签服务器？**
-设置页输入服务器地址后，桌面端展示证书 SHA-256 指纹，「信任此服务器」后仅对该指纹放行（无全局关闭校验开关）。
+---
 
-**Q8：能用 MySQL 吗？**
-默认 SQLite（单文件，单实例推荐）。切 MySQL 8：`.env` 设 `DATABASE_URL=mysql+pymysql://user:pw@host:3306/rag`。
+## 🤝 贡献与交流
 
-## 8. 目录
+欢迎 Issue / PR。提交前请先读 `AGENTS.md`（协作与契约约定）与 `docs/` 契约；领域术语以 `GLOSSARY.md` 为准。
 
-```
-server/    FastAPI 服务端（core/routers/services/db + tests，162 用例）
-web/       Vue3 Web 端（产物 web/dist 由镜像同源托管）
-desktop/   Electron 桌面端（NSIS+portable EXE，含代理自测 64/64）
-deploy/    Caddy/nginx 反代模板、脚本、样例、共存方案
-docs/      契约与手册（api.yaml/ARCHITECTURE/SECURITY/DEPLOYMENT/DEMO/DELIVERABLES）
-e2e/       端到端验收证据（REPORT.md + 截图）
-```
+---
+
+## 📄 License
+
+[MIT](./LICENSE) © 2026 Wyh-4 — 可自由商用、自托管、二次开发。
