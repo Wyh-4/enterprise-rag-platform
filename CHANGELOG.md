@@ -2,6 +2,12 @@
 
 本项目按任务批次迭代。
 
+## [1.2.1] - 2026-12-19
+
+- **品牌 logo 修正**：恢复橙色 `logo.png` 为唯一品牌 logo（README / Web 端 / favicon 统一），彻底删除深色方块 `logo.svg` / `favicon.svg` 及全部引用；部署模板（Caddy/nginx）同步放行 `/logo.png`、`/favicon.png` 静态直通。
+- **截图重做**：修复 `.env` 编码导致的界面乱码后，重新截取登录/知识库/文档/监控四张示例图（橙色 logo、无乱码、真实数据）。
+- **删除演示动图**：移除 `docs/media/demo.gif` 与 README 演示区。
+
 ## [1.2.0] - 2026-12-19
 
 - **稠密向量本地化**：新增 `LocalEmbedder`（sentence-transformers 加载本地模型目录，离线可用、惰性加载纳入内存预算）；`EMBEDDING_PROVIDER=local` + `EMBEDDING_MODEL_PATH` 启用，默认仍走 API/纯稀疏，行为不回归。

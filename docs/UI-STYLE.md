@@ -112,7 +112,7 @@
 | 产品名 | `name` | 浏览器标题、侧栏、登录/注册页 |
 | logo | `logo_url` | 侧栏品牌区、登录/注册页（无 logo 时回退内置线性「数据库」图标） |
 | 主色 | `theme_color`（可选，防御性读取） | 全局 CSS 变量 `--brand*`（仅接受 `#RRGGBB`，非法值回退默认深灰蓝） |
-| favicon | `favicon_url`（可选，防御性读取） | `<link rel="icon">`（未下发保留内置 favicon.svg） |
+| favicon | `favicon_url`（可选，防御性读取） | `<link rel="icon">`（未下发保留内置 favicon.png） |
 
 说明：`name`/`logo_url` 为 api.yaml Branding 契约字段；`theme_color`/`favicon_url` 为可选扩展，服务端未提供时使用内置默认，接入方式见 `stores/branding.ts`。契约扩展这两个字段时前端零改动生效。
 

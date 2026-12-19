@@ -13,7 +13,7 @@
     # 路径匹配器：API/静态资源直通，其余为 SPA 前端路由
     @api path /api/*
     @assets path /assets/*
-    @favicon path /favicon.svg
+    @favicon path /favicon.png /logo.png
 
     handle @api {
         reverse_proxy app:8000
