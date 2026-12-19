@@ -30,7 +30,7 @@
   <img src="docs/media/demo.gif" width="640" alt="演示动画" />
 </p>
 
-> 12 秒演示：上传 PDF/Word/图片 → 实时进度 → 流式问答 + 引用溯源（完整视频见 `docs/media/yunfan-demo.mp4`）。
+> 演示动图：登录页 → 知识库列表（新品牌 logo + 圆角）。
 
 ---
 
