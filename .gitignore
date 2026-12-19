@@ -64,3 +64,5 @@ desktop/release/
 
 # AgentTeams runtime state (internal, not for repo)
 .agent-teams/
+
+pytest-of-*/
