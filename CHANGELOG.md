@@ -2,6 +2,13 @@
 
 本项目按任务批次迭代。
 
+## [1.2.0] - 2026-12-19
+
+- **稠密向量本地化**：新增 `LocalEmbedder`（sentence-transformers 加载本地模型目录，离线可用、惰性加载纳入内存预算）；`EMBEDDING_PROVIDER=local` + `EMBEDDING_MODEL_PATH` 启用，默认仍走 API/纯稀疏，行为不回归。
+- **交叉编码器重排序**：确认 `RERANK_ENABLED`/`RERANK_MODEL` 接线（`CrossEncoderReranker` 惰性加载），补充依赖说明（`sentence-transformers` 可选安装）。
+- **评测脚本**：确认 `server/scripts/eval.py`（Recall@K=hit@5、负样本 no-hit、混合≥稀疏回归门禁）可用。
+- **macOS / Linux 桌面端**：electron-builder 增加 linux（AppImage/deb）与 mac（dmg/zip）目标；新增 `.github/workflows/build-desktop.yml`（打 tag 触发三平台打包）。
+
 ## [1.1.0] - 2026-12-19
 
 - **品牌换标**：新增默认品牌 logo（`web/public/logo.svg`、根 `logo.png`），Web 端在无品牌配置时回退展示内置新 logo，favicon 同步更新。

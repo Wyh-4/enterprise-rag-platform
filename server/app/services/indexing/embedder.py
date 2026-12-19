@@ -106,6 +106,49 @@ class ApiEmbedder(Embedder):
         return np.vstack(pieces)
 
 
+class LocalEmbedder(Embedder):
+    """本地嵌入（sentence-transformers 加载本地模型目录，离线可用、纳入内存预算）。
+
+    用法：EMBEDDING_PROVIDER=local + EMBEDDING_MODEL_PATH=/path/to/model
+    （模型目录可预先下载后拷入内网机器；首次使用时惰性加载，之后常驻内存）。
+    """
+
+    enabled = True
+
+    def __init__(self, model_path: str, batch: int = 32) -> None:
+        self.model_path = model_path
+        self.batch = max(1, int(batch))
+        self._model = None
+
+    def _load(self):
+        if self._model is None:
+            from sentence_transformers import SentenceTransformer  # 延迟导入
+
+            logger.info("加载本地嵌入模型：%s", self.model_path)
+            self._model = SentenceTransformer(self.model_path)
+        return self._model
+
+    @property
+    def dim(self) -> int:
+        return int(self._load().get_sentence_embedding_dimension())
+
+    @property
+    def model(self) -> str:
+        return self.model_path
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        if not texts:
+            return np.zeros((0, 1), dtype=np.float32)
+        model = self._load()
+        vectors = model.encode(
+            texts,
+            batch_size=self.batch,
+            normalize_embeddings=True,
+            show_progress_bar=False,
+        )
+        return np.asarray(vectors, dtype=np.float32)
+
+
 _embedder: Embedder | None = None
 
 
@@ -121,6 +164,14 @@ def build_embedder() -> Embedder:
     from ...core.config import get_settings
 
     settings = get_settings()
+    provider = settings.embedding_provider.strip().lower()
+    if provider == "local":
+        if not settings.embedding_model_path.strip():
+            logger.warning("EMBEDDING_PROVIDER=local 但 EMBEDDING_MODEL_PATH 为空，回退禁用稠密检索")
+            return NullEmbedder()
+        return LocalEmbedder(settings.embedding_model_path, batch=settings.embedding_batch)
+    if provider == "null":
+        return NullEmbedder()
     if not settings.embedding_base_url.strip():
         return NullEmbedder()
     return ApiEmbedder(

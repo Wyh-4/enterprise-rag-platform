@@ -1,7 +1,7 @@
 {
   "name": "rag-kb-desktop",
   "productName": "RAG-KB-Desktop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "企业知识库平台 Windows 桌面端（Electron）：内嵌 Web 构建产物或直连远端服务器，设备令牌 DPAPI 加密存储",
   "main": "src/main/main.js",
   "author": "RAG Platform Team",
@@ -51,6 +51,24 @@
         { "target": "portable", "arch": ["x64"] }
       ],
       "icon": "build/icon.ico"
+    },
+    "linux": {
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.png",
+      "category": "Office",
+      "artifactName": "rag-kb-desktop-${version}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["x64"] },
+        { "target": "zip", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "artifactName": "rag-kb-desktop-${version}-mac-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,

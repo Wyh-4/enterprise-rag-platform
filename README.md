@@ -8,7 +8,7 @@
 
 **Self-hosted, multimodal RAG knowledge base.** Turn your company's PDF / Word / Excel / PPT / images into a searchable, answerable, auditable internal knowledge base — one instance per company, data fully self-owned.
 
-<a href="#-核心亮点"><img src="https://img.shields.io/badge/Status-可交付%20v1.1.0-success" /></a>
+<a href="#-核心亮点"><img src="https://img.shields.io/badge/Status-可交付%20v1.2.0-success" /></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" /></a>
 <img src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white" />
 <img src="https://img.shields.io/badge/FastAPI-✓-009688?logo=fastapi&logoColor=white" />
@@ -165,10 +165,12 @@ cd web && npm install && npm run dev             # 5173，代理 /api 与 /api/w
 - [x] 多格式入库 + OCR + 混合检索 + 流式问答
 - [x] 多知识库 + 角色权限 + 审计 + 限流
 - [x] Web 端 + Windows EXE + Docker 一键部署
-- [ ] 稠密向量本地化（内置 embedding 模型，离线可用）
-- [ ] Cross-Encoder 重排序（精排提升命中率）
-- [ ] 评测集（Recall@K / 忠实度）与多语言
-- [ ] macOS / Linux 桌面端
+- [x] 稠密向量本地化（`EMBEDDING_PROVIDER=local` 内置 embedding，离线可用）
+- [x] Cross-Encoder 重排序（`RERANK_ENABLED=true` 精排提升命中率）
+- [x] 评测脚本（Recall@K / 负样本 no-hit，`server/scripts/eval.py`）
+- [x] macOS / Linux 桌面端（electron-builder 多平台 + GitHub Actions CI）
+- [ ] 忠实度评测（LLM-as-judge：答案是否忠于引用来源）
+- [ ] 多语言（i18n）
 
 ---
 

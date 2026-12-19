@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     embedding_api_key: str = ""
     embedding_model: str = ""
     embedding_batch: int = 64
+    embedding_provider: str = "api"   # api | local | null；local = 本地模型离线嵌入
+    embedding_model_path: str = ""    # local 模式：本地 sentence-transformers 模型目录
 
     # ---- 检索 ----
     retrieval_top_k: int = 5

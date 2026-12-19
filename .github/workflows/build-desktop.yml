@@ -1,0 +1,59 @@
+name: build-desktop
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            eb: "--win"
+            artifact: desktop-windows
+          - os: ubuntu-latest
+            eb: "--linux"
+            artifact: desktop-linux
+          - os: macos-latest
+            eb: "--mac"
+            artifact: desktop-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Build web dist
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install desktop deps
+        working-directory: desktop
+        run: npm ci
+
+      - name: Copy web dist and generate icons
+        working-directory: desktop
+        run: |
+          npm run copy:dist
+          npm run icons
+
+      - name: Package (${{ matrix.eb }})
+        working-directory: desktop
+        run: npx electron-builder ${{ matrix.eb }} --publish never
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: desktop/release/*
+          if-no-files-found: error
