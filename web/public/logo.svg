@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">云帆知识中台</title>
+  <rect x="2" y="2" width="60" height="60" rx="4" fill="#34495e"/>
+  <g fill="none" stroke="#fff" stroke-linecap="square" stroke-width="3">
+    <path d="M18 19h20M18 28h13M18 37h20M18 46h10"/>
+    <path d="M42 18v29m0-19 8-8m-8 15 8 8"/>
+  </g>
+</svg>

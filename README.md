@@ -1,12 +1,14 @@
 <div align="center">
 
+<img src="logo.png" width="96" alt="云帆知识中台 logo" />
+
 # 云帆知识中台 · Yunfan Knowledge Platform
 
 **私有化 · 多模态 · RAG 知识库平台** — 把公司的 PDF / Word / Excel / PPT / 图片，变成**可检索、可问答、可审计**的内部知识库。
 
 **Self-hosted, multimodal RAG knowledge base.** Turn your company's PDF / Word / Excel / PPT / images into a searchable, answerable, auditable internal knowledge base — one instance per company, data fully self-owned.
 
-<a href="#-核心亮点"><img src="https://img.shields.io/badge/Status-可交付%20v1.0.0-success" /></a>
+<a href="#-核心亮点"><img src="https://img.shields.io/badge/Status-可交付%20v1.1.0-success" /></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue" /></a>
 <img src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white" />
 <img src="https://img.shields.io/badge/FastAPI-✓-009688?logo=fastapi&logoColor=white" />
@@ -21,6 +23,14 @@
 <img src="https://img.shields.io/badge/PRs-welcome-brightgreen" />
 
 </div>
+
+## 🎬 演示 Demo
+
+<p align="center">
+  <img src="docs/media/demo.gif" width="640" alt="演示动画" />
+</p>
+
+> 12 秒演示：上传 PDF/Word/图片 → 实时进度 → 流式问答 + 引用溯源（完整视频见 `docs/media/yunfan-demo.mp4`）。
 
 ---
 

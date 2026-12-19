@@ -26,7 +26,7 @@ function setCssVar(name: string, value: string) {
 
 export const useBrandingStore = defineStore('branding', () => {
   const name = ref('企业知识库')
-  const logoUrl = ref<string | null>(null)
+  const logoUrl = ref<string | null>('/logo.svg')
   const themeColor = ref<string | null>(null)
   const faviconUrl = ref<string | null>(null)
   const loaded = ref(false)
