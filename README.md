@@ -44,7 +44,7 @@
 
 | | | |
 |---|---|---|
-| 📄 **多格式入库** | PDF（扫描件 OCR 回退）、Word、Excel、PPT、TXT/MD/CSV、PNG/JPG/BMP/TIF/WEBP | 魔数校验 + 压缩炸弹/像素炸弹防护 |
+| 📄 **多格式入库** | PDF（扫描件 OCR 回退）、Word（含文本框/表格正文）、Excel、PPT、TXT/MD/CSV、PNG/JPG/BMP/TIF/WEBP | 魔数校验 + 压缩炸弹/像素炸弹防护 |
 | 🔍 **混合检索** | 稀疏 BM25/TF-IDF（mmap、按查询取列打分）+ 稠密向量（float16）加权 **RRF 融合** | 无命中断言、来源引用（文档/标题路径/页码/摘录） |
 | 💬 **流式问答** | SSE 打字机输出，提示词「仅凭引用作答」六铁律 | 反幻觉：无据即明说，不编造 |
 | ⚡ **实时进度** | WebSocket 心跳/重连/进度推送，断线 REST 补齐 | 上传→解析→OCR→建索引全程可见 |
@@ -100,6 +100,8 @@ cp .env.example .env        # 填入 LLM_API_URL / LLM_API_KEY（OpenAI 兼容�
 bash install.sh             # 构建 + 启动 + 等健康检查（幂等）
 # 内网自签：https://localhost
 # 公网域名：.env 设 SITE_DOMAIN=kb.example.com LOCAL_HTTPS=acme ACME_EMAIL=you@mail.com 后 bash run.sh --build
+# 已有 nginx：docker compose -f compose.yaml -f deploy/compose.nginx-coexist.override.yaml up -d
+#            （app 只绑 127.0.0.1:18000，由现有 nginx 反代，见 docs/deploy/DEPLOYMENT.md §4）
 ```
 
 访问实例地址 → 首个注册账号自动成为**管理员** → 建知识库 → 上传文档 → 开始问答。
