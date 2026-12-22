@@ -64,17 +64,17 @@ bash deploy/scripts/demo.sh        # 一键导入演示数据（5 格式样例 +
 | 服务端测试 | pytest 162/162 · selftest 31/31 | t3/t22/t23 |
 | Web 浏览器实测 | 27/27 · 协议断言 48/48 | t16 |
 | 桌面代理自测 | 64/64 | t18/t19 |
-| 端到端 | 34/34（生产服务器） | t13（e2e/REPORT.md） |
+| 端到端 | 34/34（生产服务器） | t13（端到端验收报告（本地留档）） |
 
 ## 附：截图索引
 
 | 截图 | 内容 |
 |---|---|
-| e2e/evidence/t13-01-login.png | 生产实例登录页 |
-| e2e/evidence/t13-02-kb-list.png | 知识库列表 |
-| e2e/evidence/t13-03-docs.png | 文档管理（上传/状态） |
-| e2e/evidence/t13-04-stats.png | 统计监控仪表 |
-| tests/e2e/evidence/（t16-01~07 等） | 视觉改版前后对比与功能实测截图 |
+| docs/images/screenshot-login.png | 生产实例登录页 |
+| docs/images/screenshot-kb.png | 知识库列表 |
+| docs/images/screenshot-docs.png | 文档管理（上传/状态） |
+| docs/images/screenshot-stats.png | 统计监控仪表 |
+| docs/images/（t16-01~07 等） | 视觉改版前后对比与功能实测截图 |
 
 ## 附：异常预案
 

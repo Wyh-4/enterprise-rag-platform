@@ -138,7 +138,7 @@ cd web && npm install && npm run dev             # 5173，代理 /api 与 /api/w
 | 内存 | 5,500 块 **171 MB**；生产稳态 **387 MB**（2 GB 服务器，预算 800 MB） |
 | 部署 | CentOS 7 + Docker 26，双容器 healthy，与既有 nginx/EMQX 零干扰 |
 
-> 完整证据：`e2e/REPORT.md`。
+> 完整证据：`端到端验收报告（本地留档）`。
 
 ---
 
