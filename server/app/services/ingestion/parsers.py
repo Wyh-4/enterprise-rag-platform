@@ -166,12 +166,18 @@ class DocxParser:
         except Exception as exc:  # noqa: BLE001
             raise ParseError(f"DOCX 解析失败：{exc}") from exc
 
+        from docx.oxml.ns import qn
+        from docx.text.paragraph import Paragraph
+
         heading: list[str] = []
-        for index, para in enumerate(document.paragraphs, start=1):
+        # 遍历 body 下全部段落（含文本框 w:txbxContent、表格单元格里的嵌套段落）。
+        # 只读 document.paragraphs 会漏掉「简历/海报」类文档：正文常放在文本框中。
+        for index, element in enumerate(document.element.body.iter(qn("w:p")), start=1):
+            para = Paragraph(element, document)
             text = _clean(para.text)
             style = _clean(getattr(para.style, "name", "") or "") if para.style else ""
             match = _HEADING_STYLE_RE.match(style)
-            if match and style:
+            if match and style and text:
                 level = int(match.group(1) or 1)
                 level = max(1, min(level, 6))
                 heading = heading[: level - 1] + [text]

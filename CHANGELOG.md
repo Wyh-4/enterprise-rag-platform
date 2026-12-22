@@ -2,6 +2,12 @@
 
 本项目按任务批次迭代。
 
+## [1.2.2] - 2026-12-22
+
+- **修复 DOCX 文本框正文丢失**：`DocxParser` 改为遍历 body 下全部段落（含 `w:txbxContent` 文本框与表格单元格），修复「简历类」docx 上传报「未能从文件中提取到文本」。
+- **修复小知识库低频词被裁剪**：稀疏索引块数 < 1000 时不再按 `min_df` 剪词，修复小型知识库检索人名/专有名词无命中；大库仍按 min_df 裁剪。
+- **测试**：新增 `server/tests/test_parsers.py`（文本框回归）与词表裁剪回归用例，全部通过。
+
 ## [1.2.1] - 2026-12-19
 
 - **品牌 logo 修正**：恢复橙色 `logo.png` 为唯一品牌 logo（README / Web 端 / favicon 统一），彻底删除深色方块 `logo.svg` / `favicon.svg` 及全部引用；部署模板（Caddy/nginx）同步放行 `/logo.png`、`/favicon.png` 静态直通。

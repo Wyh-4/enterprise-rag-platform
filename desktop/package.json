@@ -1,7 +1,7 @@
 {
   "name": "rag-kb-desktop",
   "productName": "RAG-KB-Desktop",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "企业知识库平台 Windows 桌面端（Electron）：内嵌 Web 构建产物或直连远端服务器，设备令牌 DPAPI 加密存储",
   "main": "src/main/main.js",
   "author": "RAG Platform Team",

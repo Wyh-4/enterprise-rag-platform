@@ -31,6 +31,8 @@ from scipy import sparse
 logger = logging.getLogger(__name__)
 
 INDEX_VERSION = 2
+# 小库阈值：块数低于该值时不做低频词裁剪（见 build() 的 min_df 自适应说明）
+SMALL_CORPUS_ROWS = 1000
 _VOCAB_FILE = "vocab.txt"
 _MATRIX_FILE = "matrix.npz"
 _META_FILE = "meta.json"
@@ -192,9 +194,14 @@ class SparseIndex:
         columns_np = np.frombuffer(columns, dtype=np.int32).copy()
         dates_np = np.frombuffer(dates, dtype=np.int32).copy()
 
-        # 稀疏词过滤：低频词去掉；小库自适应（min_df 不超过 n_rows//3，避免
-        # 微型知识库把所有单次出现的关键词全部剪掉导致检索无法命中）
-        effective_min_df = max(1, min(int(min_df), max(1, n_rows // 3)))
+        # 稀疏词过滤：低频词去掉；小库自适应 —— 语料块数 < SMALL_CORPUS_ROWS 时
+        # 保留全部词（min_df=1）：小知识库里只出现一次的人名/专有名词/编号被剪掉
+        # 会导致检索永远无法命中（实测：18 块知识库检索「测试人名」无结果）。
+        # 大库仍按 min_df 裁剪以控制词表规模。
+        if n_rows < SMALL_CORPUS_ROWS:
+            effective_min_df = 1
+        else:
+            effective_min_df = max(1, min(int(min_df), max(1, n_rows // 3)))
         keep_terms = np.flatnonzero(df_np >= effective_min_df)
         if keep_terms.size == 0:
             keep_terms = np.flatnonzero(df_np > 0)
